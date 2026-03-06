@@ -4,6 +4,21 @@ import { fmtDate, statusBadgeClass, statusLabel } from '../../utils/helpers';
 import Alert from '../../components/Alert';
 import Spinner from '../../components/Spinner';
 import EmptyState from '../../components/EmptyState';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faUsers,
+  faUserCheck,
+  faUserClock,
+  faUserSlash,
+  faMagnifyingGlass,
+  faFilter,
+  faTrash,
+  faCheckCircle,
+  faRotateRight,
+  faGlobe,
+  faEnvelope,
+  faCalendarDays,
+} from '@fortawesome/free-solid-svg-icons';
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState([]);
@@ -21,15 +36,23 @@ export default function AdminUsersPage() {
     const params = new URLSearchParams({ page, limit });
     if (search) params.set('search', search);
     if (status) params.set('status', status);
+
     const r = await adminApi.getUsers(params);
-    if (r.ok) { setUsers(r.data.users || []); setTotal(r.data.total || 0); }
+    if (r.ok) {
+      setUsers(r.data.users || []);
+      setTotal(r.data.total || 0);
+    }
     setLoading(false);
   }, [page, search, status]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   useEffect(() => {
-    adminApi.getUserStats().then(r => { if (r.ok) setStats(r.data); });
+    adminApi.getUserStats().then((r) => {
+      if (r.ok) setStats(r.data);
+    });
   }, []);
 
   async function doAction(fn) {
@@ -39,119 +62,300 @@ export default function AdminUsersPage() {
     else load();
   }
 
-  const statCards = stats ? [
-    { label: 'Total', value: stats.total, color: 'bg-blue-500/20 text-blue-300' },
-    { label: 'Actifs', value: stats.active, color: 'bg-green-500/20 text-green-300' },
-    { label: 'En attente', value: stats.pending, color: 'bg-amber-500/20 text-amber-300' },
-    { label: 'Suspendus', value: stats.suspended, color: 'bg-red-500/20 text-red-300' },
-  ] : [];
+  const statCards = stats
+    ? [
+        {
+          label: 'Total utilisateurs',
+          value: stats.total,
+          icon: faUsers,
+          iconBg: 'bg-red-50',
+          iconColor: 'text-[#E71C24]',
+        },
+        {
+          label: 'Actifs',
+          value: stats.active,
+          icon: faUserCheck,
+          iconBg: 'bg-green-50',
+          iconColor: 'text-green-600',
+        },
+        {
+          label: 'En attente',
+          value: stats.pending,
+          icon: faUserClock,
+          iconBg: 'bg-amber-50',
+          iconColor: 'text-amber-600',
+        },
+        {
+          label: 'Suspendus',
+          value: stats.suspended,
+          icon: faUserSlash,
+          iconBg: 'bg-rose-50',
+          iconColor: 'text-rose-600',
+        },
+      ]
+    : [];
 
   return (
-    <div>
-      <div className="page-header">
-        <h1 className="page-title" style={{ color: '#fff' }}>Utilisateurs</h1>
-        <p className="page-sub" style={{ color: 'rgba(255,255,255,0.5)' }}>Gestion des comptes membres</p>
-      </div>
-
-      {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          {statCards.map(s => (
-            <div key={s.label} className={`${s.color} rounded-xl p-4`}>
-              <div className="text-2xl font-bold">{s.value ?? '—'}</div>
-              <div className="text-xs opacity-80">{s.label}</div>
+    <div className="min-h-screen bg-[#F8F8FA] p-4 md:p-6 lg:p-8">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm md:px-8">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold text-[#1F1F28]">
+                Gestion des utilisateurs
+              </h1>
+              <p className="mt-2 text-sm md:text-base text-[#6B7280]">
+                Suivi, recherche et gestion des comptes membres de la plateforme UCAN.
+              </p>
             </div>
-          ))}
-        </div>
-      )}
 
-      {actionErr && <Alert type="error" onClose={() => setActionErr('')}>{actionErr}</Alert>}
-
-      <div className="bg-white/10 backdrop-blur-sm rounded-xl border border-white/10 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-white/10">
-          <div className="text-sm font-semibold text-white">Liste des utilisateurs ({total})</div>
-          <div className="flex gap-2 flex-wrap">
-            <input
-              placeholder="Rechercher..."
-              value={search}
-              onChange={e => { setSearch(e.target.value); setPage(1); }}
-              className="px-3 py-1.5 rounded-lg text-sm bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-white/40"
-              style={{ minWidth: 180 }}
-            />
-            <select
-              value={status}
-              onChange={e => { setStatus(e.target.value); setPage(1); }}
-              className="px-3 py-1.5 rounded-lg text-sm bg-white/10 border border-white/20 text-white focus:outline-none focus:border-white/40"
-            >
-              <option value="" className="bg-gray-800">Tous les statuts</option>
-              <option value="PENDING" className="bg-gray-800">En attente</option>
-              <option value="ACTIVE" className="bg-gray-800">Actif</option>
-              <option value="SUSPENDED" className="bg-gray-800">Suspendu</option>
-            </select>
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50">
+              <FontAwesomeIcon icon={faUsers} className="text-xl text-[#E71C24]" />
+            </div>
           </div>
         </div>
 
-        {loading ? (
-          <div className="flex justify-center py-12"><Spinner color="white" size="md" /></div>
-        ) : users.length === 0 ? (
-          <div className="py-12">
-            <EmptyState icon="👥" title="Aucun utilisateur" sub="Aucun utilisateur ne correspond à votre recherche" />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr>
-                  {['Nom', 'Email', 'Pays', 'Statut', 'Inscrit le', 'Actions'].map(h => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-white/50 uppercase tracking-wide whitespace-nowrap">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {users.map(u => (
-                  <tr key={u.id} className="border-t border-white/5 hover:bg-white/5 transition-colors">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-[#C0392B] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                          {u.name?.charAt(0) || '?'}
-                        </div>
-                        <span className="text-sm font-medium text-white">{u.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-white/70">{u.email}</td>
-                    <td className="px-4 py-3 text-sm text-white/70">{u.country || '—'}</td>
-                    <td className="px-4 py-3">
-                      <span className={statusBadgeClass(u.status)}>{statusLabel(u.status)}</span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-white/50">{fmtDate(u.created_at)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-1.5 flex-wrap">
-                        {u.status === 'PENDING' && (
-                          <button className="btn-success text-xs py-1 px-2.5" onClick={() => doAction(() => adminApi.activateUser(u.id))}>Activer</button>
-                        )}
-                        {u.status === 'ACTIVE' && (
-                          <button className="btn-secondary text-xs py-1 px-2.5" onClick={() => doAction(() => adminApi.suspendUser(u.id))}>Suspendre</button>
-                        )}
-                        {u.status === 'SUSPENDED' && (
-                          <button className="btn-secondary text-xs py-1 px-2.5" onClick={() => doAction(() => adminApi.reactivateUser(u.id))}>Réactiver</button>
-                        )}
-                        {u.status !== 'DELETED' && (
-                          <button className="btn-danger text-xs py-1 px-2.5" onClick={() => { if (confirm('Supprimer cet utilisateur ?')) doAction(() => adminApi.deleteUser(u.id)); }}>
-                            Supprimer
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {/* Stats */}
+        {stats && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            {statCards.map((s) => (
+              <div
+                key={s.label}
+                className="rounded-2xl border border-[#ECECF1] bg-white p-5 shadow-sm transition hover:shadow-md"
+              >
+                <div
+                  className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${s.iconBg}`}
+                >
+                  <FontAwesomeIcon icon={s.icon} className={`text-lg ${s.iconColor}`} />
+                </div>
+
+                <div className="text-3xl font-bold text-[#1F1F28]">
+                  {s.value ?? '—'}
+                </div>
+                <div className="mt-1 text-sm text-[#6B7280]">{s.label}</div>
+              </div>
+            ))}
           </div>
         )}
 
-        <div className="flex items-center justify-between px-5 py-3 border-t border-white/10">
-          <button className="btn-secondary text-xs" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>← Précédent</button>
-          <span className="text-xs text-white/50">Page {page} · {total} utilisateur(s)</span>
-          <button className="btn-secondary text-xs" disabled={page * limit >= total} onClick={() => setPage(p => p + 1)}>Suivant →</button>
+        {actionErr && (
+          <Alert type="error" onClose={() => setActionErr('')}>
+            {actionErr}
+          </Alert>
+        )}
+
+        {/* Main card */}
+        <div className="overflow-hidden rounded-3xl border border-[#ECECF1] bg-white shadow-sm">
+          {/* Top bar */}
+          <div className="flex flex-col gap-4 border-b border-[#ECECF1] px-5 py-5 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-[#1F1F28]">
+                Liste des utilisateurs
+              </h2>
+              <p className="text-sm text-[#6B7280]">
+                {total} utilisateur(s) trouvé(s)
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              {/* Search */}
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#9CA3AF]">
+                  <FontAwesomeIcon icon={faMagnifyingGlass} />
+                </span>
+                <input
+                  placeholder="Rechercher un utilisateur..."
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-10 pr-4 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24] sm:w-72"
+                />
+              </div>
+
+              {/* Filter */}
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#9CA3AF]">
+                  <FontAwesomeIcon icon={faFilter} />
+                </span>
+                <select
+                  value={status}
+                  onChange={(e) => {
+                    setStatus(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full appearance-none rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-10 pr-10 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24] sm:w-56"
+                >
+                  <option value="">Tous les statuts</option>
+                  <option value="PENDING">En attente</option>
+                  <option value="ACTIVE">Actif</option>
+                  <option value="SUSPENDED">Suspendu</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Table / content */}
+          {loading ? (
+            <div className="flex justify-center py-16">
+              <Spinner color="black" size="md" />
+            </div>
+          ) : users.length === 0 ? (
+            <div className="py-16">
+              <EmptyState
+                icon="👥"
+                title="Aucun utilisateur"
+                sub="Aucun utilisateur ne correspond à votre recherche"
+              />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full">
+                <thead>
+                  <tr className="border-b border-[#ECECF1] bg-[#FCFCFD]">
+                    {['Utilisateur', 'Pays', 'Statut', 'Inscription', 'Actions'].map((h) => (
+                      <th
+                        key={h}
+                        className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-[#6B7280] whitespace-nowrap"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {users.map((u) => (
+                    <tr
+                      key={u.id}
+                      className="border-b border-[#F1F1F4] transition hover:bg-[#FAFAFB]"
+                    >
+                      {/* User */}
+                      <td className="px-5 py-4 align-top">
+                        <div className="flex items-start gap-3 min-w-[260px]">
+                          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E71C24] text-sm font-bold text-white shrink-0">
+                            {u.name?.charAt(0)?.toUpperCase() || '?'}
+                          </div>
+
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-[#1F1F28] truncate">
+                              {u.name || 'Sans nom'}
+                            </div>
+
+                            <div className="mt-1 flex items-center gap-2 text-sm text-[#6B7280] truncate">
+                              <FontAwesomeIcon icon={faEnvelope} className="text-xs" />
+                              <span className="truncate">{u.email}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Country */}
+                      <td className="px-5 py-4 align-top whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2 text-sm text-[#4B5563]">
+                          <FontAwesomeIcon icon={faGlobe} className="text-[#9CA3AF]" />
+                          {u.country || '—'}
+                        </div>
+                      </td>
+
+                      {/* Status */}
+                      <td className="px-5 py-4 align-top whitespace-nowrap">
+                        <span className={statusBadgeClass(u.status)}>
+                          {statusLabel(u.status)}
+                        </span>
+                      </td>
+
+                      {/* Created at */}
+                      <td className="px-5 py-4 align-top whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2 text-sm text-[#6B7280]">
+                          <FontAwesomeIcon
+                            icon={faCalendarDays}
+                            className="text-[#9CA3AF]"
+                          />
+                          {fmtDate(u.created_at)}
+                        </div>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="px-5 py-4 align-top">
+                        <div className="flex flex-wrap gap-2 min-w-[240px]">
+                          {u.status === 'PENDING' && (
+                            <button
+                              className="inline-flex items-center gap-2 rounded-xl bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700"
+                              onClick={() => doAction(() => adminApi.activateUser(u.id))}
+                            >
+                              <FontAwesomeIcon icon={faCheckCircle} />
+                              Activer
+                            </button>
+                          )}
+
+                          {u.status === 'ACTIVE' && (
+                            <button
+                              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-amber-600"
+                              onClick={() => doAction(() => adminApi.suspendUser(u.id))}
+                            >
+                              <FontAwesomeIcon icon={faUserSlash} />
+                              Suspendre
+                            </button>
+                          )}
+
+                          {u.status === 'SUSPENDED' && (
+                            <button
+                              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+                              onClick={() => doAction(() => adminApi.reactivateUser(u.id))}
+                            >
+                              <FontAwesomeIcon icon={faRotateRight} />
+                              Réactiver
+                            </button>
+                          )}
+
+                          {u.status !== 'DELETED' && (
+                            <button
+                              className="inline-flex items-center gap-2 rounded-xl bg-[#E71C24] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#BF1F25]"
+                              onClick={() => {
+                                if (confirm('Supprimer cet utilisateur ?')) {
+                                  doAction(() => adminApi.deleteUser(u.id));
+                                }
+                              }}
+                            >
+                              <FontAwesomeIcon icon={faTrash} />
+                              Supprimer
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Pagination */}
+          <div className="flex flex-col gap-3 border-t border-[#ECECF1] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <button
+              className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              ← Précédent
+            </button>
+
+            <span className="text-sm text-[#6B7280]">
+              Page <span className="font-semibold text-[#1F1F28]">{page}</span> ·{' '}
+              {total} utilisateur(s)
+            </span>
+
+            <button
+              className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={page * limit >= total}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Suivant →
+            </button>
+          </div>
         </div>
       </div>
     </div>

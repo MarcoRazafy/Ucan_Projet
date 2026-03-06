@@ -9,7 +9,7 @@ export default function Avatar({ name, size = 'md', className = '' }) {
     xl: 'w-14 h-14 text-lg',
   };
   return (
-    <div className={`${sizes[size] || sizes.md} rounded-full bg-[#C0392B] text-white flex items-center justify-center font-bold flex-shrink-0 ${className}`}>
+    <div className={`${sizes[size] || sizes.md} rounded-full bg-gradient-to-br from-[#e71c24] to-[#bf1f25] text-white flex items-center justify-center font-bold flex-shrink-0 shadow-sm ${className}`}>
       {getInitials(name)}
     </div>
   );

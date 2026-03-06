@@ -3,12 +3,22 @@ import { adminApi } from '../../services/api';
 import { fmtDateTime, timeAgo } from '../../utils/helpers';
 import Spinner from '../../components/Spinner';
 import EmptyState from '../../components/EmptyState';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faComments,
+  faPaperPlane,
+  faMagnifyingGlass,
+  faEnvelope,
+  faCircle,
+  faUser,
+} from '@fortawesome/free-solid-svg-icons';
 
 export default function AdminMessagesPage() {
   const [convs, setConvs] = useState([]);
   const [selected, setSelected] = useState(null);
   const [messages, setMessages] = useState([]);
   const [reply, setReply] = useState('');
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [msgLoading, setMsgLoading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -21,7 +31,9 @@ export default function AdminMessagesPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { loadConvs(); }, [loadConvs]);
+  useEffect(() => {
+    loadConvs();
+  }, [loadConvs]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -38,102 +50,278 @@ export default function AdminMessagesPage() {
   async function sendReply(e) {
     e.preventDefault();
     if (!reply.trim() || !selected) return;
+
     setSending(true);
     const r = await adminApi.replyMessage(selected.id, { content: reply.trim() });
-    if (r.ok) { setReply(''); const r2 = await adminApi.getConvMessages(selected.id); if (r2.ok) setMessages(r2.data.messages || []); }
+
+    if (r.ok) {
+      setReply('');
+      const r2 = await adminApi.getConvMessages(selected.id);
+      if (r2.ok) setMessages(r2.data.messages || []);
+      loadConvs();
+    }
+
     setSending(false);
   }
 
-  return (
-    <div>
-      <div className="page-header">
-        <h1 className="page-title" style={{ color: '#fff' }}>Messages</h1>
-        <p className="page-sub" style={{ color: 'rgba(255,255,255,0.5)' }}>Conversations avec les membres</p>
-      </div>
+  const filteredConvs = convs.filter((c) => {
+    const q = search.toLowerCase();
+    return (
+      (c.user_name || '').toLowerCase().includes(q) ||
+      (c.user_email || '').toLowerCase().includes(q) ||
+      (c.last_message || '').toLowerCase().includes(q)
+    );
+  });
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5" style={{ minHeight: 500 }}>
-        <div className="bg-white/10 backdrop-blur-sm rounded-xl border border-white/10 overflow-hidden flex flex-col">
-          <div className="px-4 py-3 border-b border-white/10 flex-shrink-0">
-            <div className="text-sm font-semibold text-white">Conversations ({convs.length})</div>
-          </div>
-          <div className="flex-1 overflow-y-auto">
-            {loading ? (
-              <div className="flex justify-center py-8"><Spinner color="white" size="sm" /></div>
-            ) : convs.length === 0 ? (
-              <div className="py-8"><EmptyState icon="💬" title="Aucune conversation" sub="" /></div>
-            ) : convs.map(c => (
-              <div
-                key={c.id}
-                onClick={() => selectConv(c)}
-                className={`flex items-center gap-3 px-4 py-3 cursor-pointer border-b border-white/5 transition-colors ${selected?.id === c.id ? 'bg-white/20' : 'hover:bg-white/10'}`}
-              >
-                <div className="w-9 h-9 rounded-full bg-[#C0392B] flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                  {c.user_name?.charAt(0) || '?'}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-white truncate">{c.user_name}</div>
-                  <div className="text-xs text-white/50 truncate">{c.last_message || 'Aucun message'}</div>
-                </div>
-                <div className="text-[10px] text-white/30 flex-shrink-0">{timeAgo(c.updated_at || c.created_at)}</div>
-              </div>
-            ))}
+  function getInitial(name) {
+    return name?.charAt(0)?.toUpperCase() || '?';
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F8F8FA] p-4 md:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl space-y-8">
+        {/* Header */}
+        <div className="rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm md:px-8">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold text-[#1F1F28]">
+                Messagerie administrateur
+              </h1>
+              <p className="mt-2 text-sm md:text-base text-[#6B7280]">
+                Gérez les conversations avec les membres de la plateforme UCAN.
+              </p>
+            </div>
+
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50">
+              <FontAwesomeIcon icon={faComments} className="text-xl text-[#E71C24]" />
+            </div>
           </div>
         </div>
 
-        <div className="lg:col-span-2 bg-white/10 backdrop-blur-sm rounded-xl border border-white/10 flex flex-col overflow-hidden">
-          {!selected ? (
-            <div className="flex-1 flex items-center justify-center">
-              <EmptyState icon="💬" title="Sélectionnez une conversation" sub="Cliquez sur un utilisateur pour voir ses messages" />
-            </div>
-          ) : (
-            <>
-              <div className="flex items-center gap-3 px-5 py-3 border-b border-white/10 flex-shrink-0">
-                <div className="w-8 h-8 rounded-full bg-[#C0392B] flex items-center justify-center text-white text-xs font-bold">
-                  {selected.user_name?.charAt(0) || '?'}
-                </div>
+        {/* Main chat layout */}
+        <div className="grid min-h-[680px] grid-cols-1 gap-6 lg:grid-cols-3">
+          {/* Left panel */}
+          <div className="overflow-hidden rounded-3xl border border-[#ECECF1] bg-white shadow-sm">
+            <div className="border-b border-[#ECECF1] px-5 py-5">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-semibold text-white">{selected.user_name}</div>
-                  <div className="text-xs text-white/40">{selected.user_email}</div>
+                  <h2 className="text-lg font-semibold text-[#1F1F28]">
+                    Conversations
+                  </h2>
+                  <p className="text-sm text-[#6B7280]">
+                    {filteredConvs.length} conversation(s)
+                  </p>
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3" style={{ minHeight: 300, maxHeight: 400 }}>
-                {msgLoading ? (
-                  <div className="flex justify-center py-8"><Spinner color="white" size="sm" /></div>
-                ) : messages.length === 0 ? (
-                  <div className="flex items-center justify-center h-full">
-                    <div className="text-sm text-white/40">Aucun message dans cette conversation</div>
-                  </div>
-                ) : messages.map(m => {
-                  const isAdmin = m.sender_role === 'admin';
-                  return (
-                    <div key={m.id} className={`flex ${isAdmin ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-xs lg:max-w-sm px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
-                        isAdmin ? 'bg-[#C0392B] text-white rounded-br-sm' : 'bg-white/20 text-white rounded-bl-sm'
-                      }`}>
-                        <p>{m.content}</p>
-                        <p className="text-[10px] mt-1 opacity-60">{fmtDateTime(m.created_at)}</p>
+              <div className="relative mt-4">
+                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#9CA3AF]">
+                  <FontAwesomeIcon icon={faMagnifyingGlass} />
+                </span>
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Rechercher un message..."
+                  className="w-full rounded-2xl border border-[#E5E7EB] bg-white py-2.5 pl-10 pr-4 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24]"
+                />
+              </div>
+            </div>
+
+            <div className="max-h-[560px] overflow-y-auto">
+              {loading ? (
+                <div className="flex justify-center py-10">
+                  <Spinner color="black" size="sm" />
+                </div>
+              ) : filteredConvs.length === 0 ? (
+                <div className="py-10">
+                  <EmptyState
+                    icon="💬"
+                    title="Aucune conversation"
+                    sub="Aucune conversation disponible pour le moment"
+                  />
+                </div>
+              ) : (
+                filteredConvs.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => selectConv(c)}
+                    className={`flex w-full items-start gap-3 border-b border-[#F3F4F6] px-4 py-4 text-left transition ${
+                      selected?.id === c.id
+                        ? 'bg-red-50'
+                        : 'bg-white hover:bg-[#FAFAFB]'
+                    }`}
+                  >
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E71C24] text-sm font-bold text-white">
+                      {getInitial(c.user_name)}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-[#1F1F28]">
+                            {c.user_name || 'Utilisateur'}
+                          </div>
+                          <div className="truncate text-xs text-[#6B7280]">
+                            {c.user_email || '—'}
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 text-[11px] text-[#9CA3AF]">
+                          {timeAgo(c.updated_at || c.created_at)}
+                        </div>
+                      </div>
+
+                      <div className="mt-1 truncate text-sm text-[#6B7280]">
+                        {c.last_message || 'Aucun message'}
                       </div>
                     </div>
-                  );
-                })}
-                <div ref={bottomRef} />
-              </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
 
-              <form onSubmit={sendReply} className="flex gap-2 px-4 py-3 border-t border-white/10 flex-shrink-0">
-                <input
-                  value={reply}
-                  onChange={e => setReply(e.target.value)}
-                  placeholder="Répondre..."
-                  className="flex-1 px-3 py-2 rounded-lg text-sm bg-white/10 border border-white/20 text-white placeholder-white/30 focus:outline-none focus:border-white/50"
-                  disabled={sending}
+          {/* Right panel */}
+          <div className="lg:col-span-2 overflow-hidden rounded-3xl border border-[#ECECF1] bg-white shadow-sm">
+            {!selected ? (
+              <div className="flex h-full min-h-[680px] items-center justify-center">
+                <EmptyState
+                  icon="💬"
+                  title="Sélectionnez une conversation"
+                  sub="Cliquez sur un utilisateur pour afficher les messages"
                 />
-                <button type="submit" className="btn-primary flex-shrink-0" disabled={sending || !reply.trim()}>
-                  {sending ? <Spinner size="sm" /> : 'Envoyer'}
-                </button>
-              </form>
-            </>
-          )}
+              </div>
+            ) : (
+              <div className="flex h-full min-h-[680px] flex-col">
+                {/* Chat header */}
+                <div className="flex items-center gap-3 border-b border-[#ECECF1] px-5 py-4">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E71C24] text-sm font-bold text-white">
+                    {getInitial(selected.user_name)}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="truncate text-sm font-semibold text-[#1F1F28]">
+                        {selected.user_name || 'Utilisateur'}
+                      </h3>
+                      <FontAwesomeIcon
+                        icon={faCircle}
+                        className="text-[8px] text-green-500"
+                      />
+                    </div>
+
+                    <div className="mt-1 flex items-center gap-2 text-xs text-[#6B7280]">
+                      <FontAwesomeIcon icon={faEnvelope} className="text-[11px]" />
+                      <span className="truncate">{selected.user_email || '—'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Messages area */}
+                <div className="flex-1 overflow-y-auto bg-[#F8F8FA] px-4 py-5 md:px-6">
+                  {msgLoading ? (
+                    <div className="flex justify-center py-10">
+                      <Spinner color="black" size="sm" />
+                    </div>
+                  ) : messages.length === 0 ? (
+                    <div className="flex h-full items-center justify-center">
+                      <div className="text-sm text-[#6B7280]">
+                        Aucun message dans cette conversation
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {messages.map((m) => {
+                        const isAdmin =
+                          m.sender_role === 'admin' ||
+                          m.sender_type === 'ADMIN' ||
+                          m.sender_type === 'admin';
+
+                        return (
+                          <div
+                            key={m.id}
+                            className={`flex items-end gap-2 ${
+                              isAdmin ? 'justify-end' : 'justify-start'
+                            }`}
+                          >
+                            {!isAdmin && (
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#E71C24] shadow-sm">
+                                <FontAwesomeIcon icon={faUser} className="text-xs" />
+                              </div>
+                            )}
+
+                            <div
+                              className={`max-w-[82%] md:max-w-[70%] ${
+                                isAdmin ? 'items-end' : 'items-start'
+                              } flex flex-col`}
+                            >
+                              <div
+                                className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
+                                  isAdmin
+                                    ? 'bg-[#E71C24] text-white rounded-br-md'
+                                    : 'bg-white text-[#1F1F28] border border-[#ECECF1] rounded-bl-md'
+                                }`}
+                              >
+                                <p className="whitespace-pre-wrap break-words">
+                                  {m.content}
+                                </p>
+                              </div>
+
+                              <span className="mt-1 px-1 text-[11px] text-[#9CA3AF]">
+                                {fmtDateTime(m.created_at)}
+                              </span>
+                            </div>
+
+                            {isAdmin && (
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-[#E71C24] shadow-sm">
+                                <FontAwesomeIcon icon={faUser} className="text-xs" />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                      <div ref={bottomRef} />
+                    </div>
+                  )}
+                </div>
+
+                {/* Reply area */}
+                <form
+                  onSubmit={sendReply}
+                  className="border-t border-[#ECECF1] bg-white px-4 py-4 md:px-5"
+                >
+                  <div className="flex items-end gap-3">
+                    <div className="flex-1">
+                      <textarea
+                        value={reply}
+                        onChange={(e) => setReply(e.target.value)}
+                        placeholder="Écrire une réponse..."
+                        rows={1}
+                        className="min-h-[48px] w-full resize-none rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24]"
+                        disabled={sending}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={sending || !reply.trim()}
+                      className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#E71C24] px-5 text-sm font-semibold text-white transition hover:bg-[#BF1F25] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {sending ? (
+                        <Spinner size="sm" />
+                      ) : (
+                        <>
+                          <FontAwesomeIcon icon={faPaperPlane} />
+                          Envoyer
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

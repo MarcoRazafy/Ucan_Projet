@@ -14,7 +14,7 @@ router.post('/login', async (req, res) => {
     const result = await pool.query('SELECT * FROM admin WHERE admin_name = $1', [admin_name]);
     const admin = result.rows[0];
     if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
-      return res.status(401).json({ error: 'Identifiants incorrects' });
+      return res.status(401).json({ error: 'Identifiants incorrects' });  
     }
     const token = generateToken({ id: admin.id, admin_name: admin.admin_name, role: 'admin' });
     res.json({

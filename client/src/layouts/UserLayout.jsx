@@ -3,20 +3,24 @@ import { NavLink, useNavigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import UcanLogo from '../components/UcanLogo';
 import Avatar from '../components/Avatar';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faGrip, faBook, faComments, faBell, faUser,
+  faBars, faArrowRightFromBracket, faEnvelope,
+} from '@fortawesome/free-solid-svg-icons';
 
 const NAV = [
-  { to: '/dashboard', icon: '⊞', label: 'Dashboard' },
-  { to: '/publications', icon: '📋', label: 'Guides & Publications' },
-  { to: '/messages', icon: '💬', label: 'Messagerie' },
-  { to: '/notifications', icon: '🔔', label: 'Notifications' },
-  { to: '/account', icon: '👤', label: 'Mon Compte' },
+  { to: '/dashboard', icon: faGrip, label: 'Dashboard' },
+  { to: '/publications', icon: faBook, label: 'Guides & Publications' },
+  { to: '/messages', icon: faComments, label: 'Messagerie' },
+  { to: '/notifications', icon: faBell, label: 'Notifications' },
+  { to: '/account', icon: faUser, label: 'Mon Compte' },
 ];
 
 export default function UserLayout() {
   const { user, logoutUser } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [unread, setUnread] = useState(0);
 
   async function handleLogout() {
     await logoutUser();
@@ -48,17 +52,18 @@ export default function UserLayout() {
               }
               onClick={() => setSidebarOpen(false)}
             >
-              <span className="text-base w-5 text-center">{icon}</span>
+              <FontAwesomeIcon icon={icon} className="w-4 text-center flex-shrink-0" />
               <span>{label}</span>
             </NavLink>
           ))}
         </nav>
 
         <div className="p-3 border-t border-gray-100">
-          <div className="bg-[#FDECEA] rounded-lg p-3 text-center mb-3">
-            <p className="text-xs font-semibold text-[#C0392B] mb-0.5">Besoin d'aide ?</p>
+          <div className="bg-[#e71c24]/8 border border-[#e71c24]/20 rounded-lg p-3 text-center mb-3">
+            <p className="text-xs font-semibold text-[#e71c24] mb-0.5">Besoin d'aide ?</p>
             <p className="text-[11px] text-gray-600 mb-2">Chat avec un conseiller</p>
             <NavLink to="/messages" className="btn-primary text-xs px-3 py-1.5 justify-center w-full">
+              <FontAwesomeIcon icon={faComments} className="text-xs" />
               Contacter
             </NavLink>
           </div>
@@ -66,38 +71,37 @@ export default function UserLayout() {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="h-14 bg-white border-b border-gray-200 flex items-center px-4 gap-3 flex-shrink-0">
+        <header className="h-14 bg-white border-b border-gray-200 flex items-center px-4 gap-3 flex-shrink-0 shadow-sm">
           <button
-            className="lg:hidden p-1.5 rounded-lg hover:bg-gray-100 text-gray-600"
+            className="lg:hidden p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors duration-200"
             onClick={() => setSidebarOpen(true)}
           >
-            ☰
+            <FontAwesomeIcon icon={faBars} />
           </button>
 
           <nav className="hidden md:flex items-center gap-1 flex-1">
             {['Guides', 'Jobs', 'Webinaires', 'À propos'].map(l => (
-              <button key={l} className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
+              <button key={l} className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-[#e71c24] hover:bg-[#e71c24]/5 rounded-lg transition-all duration-200">
                 {l}
               </button>
             ))}
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <NavLink to="/notifications" className="relative p-2 rounded-lg hover:bg-gray-100 text-gray-600 text-lg">
-              🔔
-              {unread > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 bg-[#C0392B] rounded-full" />
-              )}
+            <NavLink to="/notifications" className="relative p-2 rounded-lg hover:bg-[#e71c24]/5 text-gray-500 hover:text-[#e71c24] transition-all duration-200">
+              <FontAwesomeIcon icon={faBell} />
             </NavLink>
-            <NavLink to="/messages" className="p-2 rounded-lg hover:bg-gray-100 text-gray-600 text-lg">✉️</NavLink>
+            <NavLink to="/messages" className="p-2 rounded-lg hover:bg-[#e71c24]/5 text-gray-500 hover:text-[#e71c24] transition-all duration-200">
+              <FontAwesomeIcon icon={faEnvelope} />
+            </NavLink>
             <div className="flex items-center gap-2 pl-2 border-l border-gray-200">
               <Avatar name={user?.name} size="sm" />
               <div className="hidden sm:flex flex-col">
                 <span className="text-xs font-semibold text-gray-900 leading-tight">{user?.name || 'Utilisateur'}</span>
                 <span className="text-[10px] text-gray-400">Membre</span>
               </div>
-              <button onClick={handleLogout} className="ml-1 p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 text-xs">
-                ⎋
+              <button onClick={handleLogout} className="ml-1 p-1.5 rounded-lg hover:bg-red-50 text-gray-400 hover:text-[#e71c24] transition-all duration-200" title="Se déconnecter">
+                <FontAwesomeIcon icon={faArrowRightFromBracket} className="text-xs" />
               </button>
             </div>
           </div>

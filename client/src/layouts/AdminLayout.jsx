@@ -3,13 +3,18 @@ import { NavLink, useNavigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import UcanLogo from '../components/UcanLogo';
 import Avatar from '../components/Avatar';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faGrip, faUsers, faNewspaper, faEnvelope, faGear,
+  faBars, faBell, faMagnifyingGlass, faArrowRightFromBracket,
+} from '@fortawesome/free-solid-svg-icons';
 
 const NAV = [
-  { to: '/admin/dashboard', icon: '⊞', label: 'Dashboard' },
-  { to: '/admin/users', icon: '👥', label: 'Utilisateurs' },
-  { to: '/admin/publications', icon: '📰', label: 'Publications' },
-  { to: '/admin/messages', icon: '✉️', label: 'Messages' },
-  { to: '/admin/settings', icon: '⚙️', label: 'Paramètres' },
+  { to: '/admin/dashboard', icon: faGrip, label: 'Dashboard' },
+  { to: '/admin/users', icon: faUsers, label: 'Utilisateurs' },
+  { to: '/admin/publications', icon: faNewspaper, label: 'Publications' },
+  { to: '/admin/messages', icon: faEnvelope, label: 'Messages' },
+  { to: '/admin/settings', icon: faGear, label: 'Paramètres' },
 ];
 
 export default function AdminLayout() {
@@ -44,16 +49,16 @@ export default function AdminLayout() {
               key={to}
               to={to}
               className={({ isActive }) => `
-                flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-150 w-full
+                flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 w-full
                 border-l-2 cursor-pointer
                 ${isActive
-                  ? 'bg-[#C0392B]/15 text-[#E74C3C] border-[#E74C3C]'
-                  : 'text-gray-400 hover:bg-white/5 hover:text-white border-transparent'
+                  ? 'bg-[#e71c24]/15 text-[#e71c24] border-[#e71c24]'
+                  : 'text-gray-400 hover:bg-white/5 hover:text-white border-transparent hover:border-white/20'
                 }
               `}
               onClick={() => setSidebarOpen(false)}
             >
-              <span className="text-base w-5 text-center">{icon}</span>
+              <FontAwesomeIcon icon={icon} className="w-4 text-center flex-shrink-0" />
               <span>{label}</span>
             </NavLink>
           ))}
@@ -66,8 +71,9 @@ export default function AdminLayout() {
               <p className="text-xs font-semibold text-gray-300 truncate">{admin?.admin_name || 'Admin'}</p>
               <button
                 onClick={handleLogout}
-                className="text-[11px] text-gray-500 hover:text-[#E74C3C] transition-colors"
+                className="text-[11px] text-gray-500 hover:text-[#e71c24] transition-colors duration-200 flex items-center gap-1"
               >
+                <FontAwesomeIcon icon={faArrowRightFromBracket} className="text-[10px]" />
                 Se déconnecter
               </button>
             </div>
@@ -76,18 +82,18 @@ export default function AdminLayout() {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="h-14 bg-white border-b border-gray-200 flex items-center px-4 gap-3 flex-shrink-0">
+        <header className="h-14 bg-white border-b border-gray-200 flex items-center px-4 gap-3 flex-shrink-0 shadow-sm">
           <button
-            className="lg:hidden p-1.5 rounded-lg hover:bg-gray-100 text-gray-600"
+            className="lg:hidden p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors duration-200"
             onClick={() => setSidebarOpen(true)}
           >
-            ☰
+            <FontAwesomeIcon icon={faBars} />
           </button>
 
           <div className="relative flex-1 max-w-md">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
+            <FontAwesomeIcon icon={faMagnifyingGlass} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
             <input
-              className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 focus:outline-none focus:border-[#C0392B] focus:bg-white transition-all"
+              className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 focus:outline-none focus:border-[#e71c24] focus:bg-white transition-all duration-200"
               placeholder="Rechercher..."
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -95,9 +101,9 @@ export default function AdminLayout() {
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <button className="relative p-2 rounded-lg hover:bg-gray-100 text-gray-600 text-lg">
-              🔔
-              <span className="absolute top-1 right-1 w-2 h-2 bg-[#C0392B] rounded-full" />
+            <button className="relative p-2 rounded-lg hover:bg-[#e71c24]/5 text-gray-500 hover:text-[#e71c24] transition-all duration-200">
+              <FontAwesomeIcon icon={faBell} />
+              <span className="absolute top-1 right-1 w-2 h-2 bg-[#e71c24] rounded-full" />
             </button>
             <div className="flex items-center gap-2 pl-2 border-l border-gray-200">
               <Avatar name={admin?.admin_name} size="sm" />
