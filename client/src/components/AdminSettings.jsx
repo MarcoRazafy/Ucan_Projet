@@ -1,48 +1,64 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { api } from '../api';
 
-export default function AdminSettings({ adminToken }) {
-  const [settings, setSettings] = useState(null);
+export default function AdminSettings({ adminToken, onResponse }) {
   const [form, setForm] = useState({ webinar_link: '', consultation_link: '' });
-  const [result, setResult] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
 
-  async function loadSettings() {
-    try {
-      const data = await api.get('/admin/settings', 'admin');
-      setSettings(data);
-      setForm({ webinar_link: data.webinar_link || '', consultation_link: data.consultation_link || '' });
-      setResult('');
-    } catch (err) {
-      setResult('ERREUR: ' + err.message);
-    }
+  useEffect(() => {
+    if (!adminToken) return;
+    api.get('/admin/settings', 'admin').then((r) => {
+      onResponse({ ...r, method: 'GET', path: '/api/admin/settings' });
+      if (r.ok) setForm({ webinar_link: r.data.webinar_link || '', consultation_link: r.data.consultation_link || '' });
+    });
+  }, [adminToken, onResponse]);
+
+  async function handleSave(e) {
+    e.preventDefault(); setError('');
+    const r = await api.patch('/admin/settings', form, 'admin');
+    onResponse({ ...r, method: 'PATCH', path: '/api/admin/settings' });
+    if (r.ok) { setSaved(true); setTimeout(() => setSaved(false), 2500); }
+    else setError(r.data?.error || 'Erreur de sauvegarde');
   }
 
-  async function updateSettings(e) {
-    e.preventDefault();
-    try {
-      const data = await api.patch('/admin/settings', form, 'admin');
-      setSettings(data);
-      setResult('Mis à jour: ' + JSON.stringify(data));
-    } catch (err) {
-      setResult('ERREUR: ' + err.message);
-    }
-  }
-
-  if (!adminToken) return <p><em>Connectez-vous en admin pour accéder.</em></p>;
+  if (!adminToken) return <div className="alert alert-warn">Connectez-vous en tant qu'admin pour accéder aux paramètres.</div>;
 
   return (
     <div>
-      <h2>Paramètres Plateforme (Admin)</h2>
-      <button onClick={loadSettings}>GET /admin/settings</button>
-      {settings && <pre>{JSON.stringify(settings, null, 2)}</pre>}
-      <hr />
-      <h3>Modifier les liens</h3>
-      <form onSubmit={updateSettings}>
-        <div><label>Lien Webinaire: <input value={form.webinar_link} onChange={(e) => setForm({ ...form, webinar_link: e.target.value })} size={60} /></label></div>
-        <div><label>Lien Consultation: <input value={form.consultation_link} onChange={(e) => setForm({ ...form, consultation_link: e.target.value })} size={60} /></label></div>
-        <button type="submit">PATCH /admin/settings</button>
-      </form>
-      {result && <pre>{result}</pre>}
+      <div className="page-title">Paramètres</div>
+      <div className="page-subtitle">Configuration de la plateforme UCAN</div>
+
+      <div className="panel">
+        <div className="panel-title">Liens de la plateforme</div>
+        {saved && <div className="alert alert-success">✓ Paramètres sauvegardés !</div>}
+        {error && <div className="alert alert-error">⚠ {error}</div>}
+        <form onSubmit={handleSave}>
+          <div className="settings-row">
+            <span className="sr-label">Lien Webinaire</span>
+            <div className="field" style={{ flex: 1 }}>
+              <input
+                value={form.webinar_link}
+                onChange={(e) => setForm((f) => ({ ...f, webinar_link: e.target.value }))}
+                placeholder="https://zoom.us/..."
+              />
+            </div>
+          </div>
+          <div className="settings-row">
+            <span className="sr-label">Lien Consultation</span>
+            <div className="field" style={{ flex: 1 }}>
+              <input
+                value={form.consultation_link}
+                onChange={(e) => setForm((f) => ({ ...f, consultation_link: e.target.value }))}
+                placeholder="https://calendly.com/..."
+              />
+            </div>
+          </div>
+          <div className="btn-group" style={{ marginTop: 20 }}>
+            <button type="submit" className="btn btn-primary">Sauvegarder les paramètres</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

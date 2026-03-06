@@ -1,102 +1,52 @@
-import { useState } from 'react';
-import UserAuth from './components/UserAuth';
-import AdminAuth from './components/AdminAuth';
-import AdminUsers from './components/AdminUsers';
-import AdminPublications from './components/AdminPublications';
-import AdminConversations from './components/AdminConversations';
-import AdminSettings from './components/AdminSettings';
-import UserPublications from './components/UserPublications';
-import UserConversation from './components/UserConversation';
-import UserNotifications from './components/UserNotifications';
-import UserAccount from './components/UserAccount';
-
-const TABS = [
-  { id: 'user-auth', label: 'User Auth' },
-  { id: 'admin-auth', label: 'Admin Auth' },
-  { id: 'admin-users', label: 'Admin - Users' },
-  { id: 'admin-publications', label: 'Admin - Publications' },
-  { id: 'admin-conversations', label: 'Admin - Messages' },
-  { id: 'admin-settings', label: 'Admin - Settings' },
-  { id: 'user-publications', label: 'User - Publications' },
-  { id: 'user-conversation', label: 'User - Message' },
-  { id: 'user-notifications', label: 'User - Notifications' },
-  { id: 'user-account', label: 'User - Compte' },
-];
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import { UserRoute, AdminRoute } from './routes/ProtectedRoute';
+import UserLayout from './layouts/UserLayout';
+import AdminLayout from './layouts/AdminLayout';
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
+import AdminLoginPage from './pages/auth/AdminLoginPage';
+import UserDashboard from './pages/user/UserDashboard';
+import PublicationsPage from './pages/user/PublicationsPage';
+import NotificationsPage from './pages/user/NotificationsPage';
+import MessagesPage from './pages/user/MessagesPage';
+import AccountPage from './pages/user/AccountPage';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
+import AdminPublicationsPage from './pages/admin/AdminPublicationsPage';
+import AdminMessagesPage from './pages/admin/AdminMessagesPage';
+import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 
 export default function App() {
-  const [tab, setTab] = useState('user-auth');
-  const [userToken, setUserToken] = useState(localStorage.getItem('user_token') || '');
-  const [adminToken, setAdminToken] = useState(localStorage.getItem('admin_token') || '');
-  const [userInfo, setUserInfo] = useState(null);
-  const [adminInfo, setAdminInfo] = useState(null);
-
-  function handleUserLogin(token, user) {
-    setUserToken(token);
-    setUserInfo(user);
-  }
-
-  function handleUserLogout() {
-    setUserToken('');
-    setUserInfo(null);
-  }
-
-  function handleAdminLogin(token, admin) {
-    setAdminToken(token);
-    setAdminInfo(admin);
-  }
-
-  function handleAdminLogout() {
-    setAdminToken('');
-    setAdminInfo(null);
-  }
-
   return (
-    <div>
-      <h1>UCAN — Interface de Test Back-End</h1>
-      <div>
-        <strong>User:</strong>{' '}
-        {userToken ? <span>[CONNECTE: {userInfo?.email || 'token present'}]</span> : <span>[non connecté]</span>}
-        {' | '}
-        <strong>Admin:</strong>{' '}
-        {adminToken ? <span>[CONNECTE: {adminInfo?.admin_name || 'token present'}]</span> : <span>[non connecté]</span>}
-      </div>
-      <hr />
-      <div>
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            disabled={tab === t.id}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <hr />
-      <div>
-        {tab === 'user-auth' && (
-          <UserAuth
-            token={userToken}
-            onLogin={handleUserLogin}
-            onLogout={handleUserLogout}
-          />
-        )}
-        {tab === 'admin-auth' && (
-          <AdminAuth
-            token={adminToken}
-            onLogin={handleAdminLogin}
-            onLogout={handleAdminLogout}
-          />
-        )}
-        {tab === 'admin-users' && <AdminUsers adminToken={adminToken} />}
-        {tab === 'admin-publications' && <AdminPublications adminToken={adminToken} />}
-        {tab === 'admin-conversations' && <AdminConversations adminToken={adminToken} />}
-        {tab === 'admin-settings' && <AdminSettings adminToken={adminToken} />}
-        {tab === 'user-publications' && <UserPublications userToken={userToken} />}
-        {tab === 'user-conversation' && <UserConversation userToken={userToken} />}
-        {tab === 'user-notifications' && <UserNotifications userToken={userToken} />}
-        {tab === 'user-account' && <UserAccount userToken={userToken} />}
-      </div>
-    </div>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+
+          <Route path="/" element={<UserRoute><UserLayout /></UserRoute>}>
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="dashboard" element={<UserDashboard />} />
+            <Route path="publications" element={<PublicationsPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="messages" element={<MessagesPage />} />
+            <Route path="account" element={<AccountPage />} />
+          </Route>
+
+          <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="users" element={<AdminUsersPage />} />
+            <Route path="publications" element={<AdminPublicationsPage />} />
+            <Route path="messages" element={<AdminMessagesPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

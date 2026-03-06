@@ -25,8 +25,7 @@ async function request(method, path, body, tokenType, isFormData = false) {
   });
 
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-  return data;
+  return { ok: res.ok, status: res.status, data };
 }
 
 export const api = {

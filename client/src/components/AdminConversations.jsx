@@ -1,98 +1,133 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../api';
 
-export default function AdminConversations({ adminToken }) {
-  const [conversations, setConversations] = useState(null);
-  const [activeConv, setActiveConv] = useState(null);
-  const [messages, setMessages] = useState(null);
+export default function AdminConversations({ adminToken, onResponse }) {
+  const [convs, setConvs] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [messages, setMessages] = useState([]);
   const [reply, setReply] = useState('');
-  const [page, setPage] = useState(1);
-  const [result, setResult] = useState('');
+  const endRef = useRef(null);
 
-  async function loadConversations() {
-    try {
-      const data = await api.get(`/admin/conversations?page=${page}`, 'admin');
-      setConversations(data);
-      setResult('');
-    } catch (err) {
-      setResult('ERREUR: ' + err.message);
-    }
-  }
+  const loadConvs = useCallback(async () => {
+    const r = await api.get('/admin/conversations?page=1&limit=20', 'admin');
+    onResponse({ ...r, method: 'GET', path: '/api/admin/conversations' });
+    if (r.ok) setConvs(r.data.conversations || []);
+  }, [onResponse]);
 
-  async function openConversation(id) {
-    setActiveConv(id);
-    try {
-      const data = await api.get(`/admin/conversations/${id}/messages`, 'admin');
-      setMessages(data);
-      setResult('');
-    } catch (err) {
-      setResult('ERREUR: ' + err.message);
-    }
+  useEffect(() => { if (adminToken) loadConvs(); }, [adminToken, loadConvs]);
+
+  async function openConv(conv) {
+    setSelected(conv);
+    const r = await api.get(`/admin/conversations/${conv.id}/messages`, 'admin');
+    onResponse({ ...r, method: 'GET', path: `/api/admin/conversations/${conv.id}/messages` });
+    if (r.ok) { setMessages(r.data.messages || []); setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 80); }
   }
 
   async function sendReply(e) {
     e.preventDefault();
-    if (!reply.trim()) return;
-    try {
-      const data = await api.post(`/admin/conversations/${activeConv}/messages`, { content: reply }, 'admin');
-      setReply('');
-      setResult('Envoyé: ' + JSON.stringify(data));
-      openConversation(activeConv);
-    } catch (err) {
-      setResult('ERREUR: ' + err.message);
-    }
+    if (!reply.trim() || !selected) return;
+    const r = await api.post(`/admin/conversations/${selected.id}/messages`, { content: reply }, 'admin');
+    onResponse({ ...r, method: 'POST', path: `/api/admin/conversations/${selected.id}/messages` });
+    if (r.ok) { setReply(''); openConv(selected); }
   }
 
-  if (!adminToken) return <p><em>Connectez-vous en admin pour accéder.</em></p>;
+  if (!adminToken) return <div className="alert alert-warn">Connectez-vous en tant qu'admin pour gérer les conversations.</div>;
 
   return (
     <div>
-      <h2>Messagerie (Admin)</h2>
-      <div>
-        Page:{' '}
-        <input type="number" value={page} min={1} onChange={(e) => setPage(e.target.value)} style={{ width: 50 }} />{' '}
-        <button onClick={loadConversations}>GET /admin/conversations</button>
-      </div>
-      {conversations && (
-        <table border="1" cellPadding="4">
-          <thead>
-            <tr><th>ID Conv</th><th>User</th><th>Dernier message</th><th>Non lus (admin)</th><th>Action</th></tr>
-          </thead>
-          <tbody>
-            {conversations.conversations.map((c) => (
-              <tr key={c.id}>
-                <td>{c.id}</td>
-                <td>{c.user_name} ({c.user_email})</td>
-                <td>{c.last_message ? c.last_message.substring(0, 40) + '...' : '-'}</td>
-                <td>{c.unread_admin_count}</td>
-                <td><button onClick={() => openConversation(c.id)}>Ouvrir</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {activeConv && messages && (
-        <div>
-          <hr />
-          <h3>Conversation #{activeConv}</h3>
-          <div>
-            {messages.messages.map((m) => (
-              <div key={m.id}>
-                <strong>[{m.sender_type}]</strong> {m.content}{' '}
-                <em>({new Date(m.sent_at).toLocaleString()})</em>{' '}
-                {m.is_read_by_admin ? '(lu admin)' : '(non lu admin)'}{' '}
-                {m.is_read_by_user ? '(lu user)' : '(non lu user)'}
-              </div>
-            ))}
+      <div className="page-title">Messages</div>
+      <div className="page-subtitle">Conversations avec les membres de la plateforme</div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 16, minHeight: 560 }}>
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title">Conversations ({convs.length})</div>
+            <button className="btn btn-secondary btn-sm" onClick={loadConvs}>↻</button>
           </div>
-          <form onSubmit={sendReply}>
-            <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Réponse..." rows={3} cols={50} />
-            <br />
-            <button type="submit">POST /admin/conversations/:id/messages</button>
-          </form>
+          <div className="conv-list" style={{ maxHeight: 520, overflowY: 'auto' }}>
+            {convs.length === 0
+              ? (
+                <div className="empty-state" style={{ padding: 24 }}>
+                  <div className="empty-state-icon">💬</div>
+                  <div className="empty-state-text">Aucune conversation</div>
+                </div>
+              )
+              : convs.map((c) => (
+                <div
+                  key={c.id}
+                  className={`conv-item ${selected?.id === c.id ? 'selected' : ''}`}
+                  onClick={() => openConv(c)}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
+                    <div className="td-avatar" style={{ width: 26, height: 26, fontSize: 11 }}>
+                      {(c.user_name || 'U').charAt(0)}
+                    </div>
+                    <div className="conv-name">{c.user_name || `Utilisateur #${c.user_id}`}</div>
+                    {c.unread_admin_count > 0 && (
+                      <span className="badge badge-active" style={{ marginLeft: 'auto', fontSize: 10, padding: '1px 6px' }}>
+                        {c.unread_admin_count}
+                      </span>
+                    )}
+                  </div>
+                  <div className="conv-preview">{c.last_message || 'Aucun message'}</div>
+                </div>
+              ))
+            }
+          </div>
         </div>
-      )}
-      {result && <pre>{result}</pre>}
+
+        <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
+          {!selected
+            ? (
+              <div className="empty-state" style={{ flex: 1 }}>
+                <div className="empty-state-icon">💬</div>
+                <div className="empty-state-text">Sélectionnez une conversation</div>
+              </div>
+            )
+            : (
+              <>
+                <div className="card-header">
+                  <div className="card-title">
+                    <div className="td-avatar" style={{ width: 28, height: 28, fontSize: 12 }}>
+                      {(selected.user_name || 'U').charAt(0)}
+                    </div>
+                    {selected.user_name || `Utilisateur #${selected.user_id}`}
+                  </div>
+                </div>
+                <div style={{ flex: 1, padding: 16, display: 'flex', flexDirection: 'column' }}>
+                  <div className="chat-window" style={{ flex: 1, height: 'auto', minHeight: 320 }}>
+                    {messages.length === 0 && (
+                      <div className="empty-state" style={{ padding: 24 }}>
+                        <div className="empty-state-text">Aucun message</div>
+                      </div>
+                    )}
+                    {messages.map((m) => (
+                      <div key={m.id} className={`msg ${m.sender_role === 'ADMIN' ? 'msg-admin' : 'msg-user'}`}>
+                        {m.content}
+                        <div className="msg-meta">
+                          {m.sender_role} · {new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                      </div>
+                    ))}
+                    <div ref={endRef} />
+                  </div>
+                  <form onSubmit={sendReply} style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                    <input
+                      value={reply}
+                      onChange={(e) => setReply(e.target.value)}
+                      placeholder="Répondre..."
+                      style={{ flex: 1, padding: '9px 12px', border: '1.5px solid var(--gray-200)', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      onFocus={(e) => e.target.style.borderColor = 'var(--red)'}
+                      onBlur={(e) => e.target.style.borderColor = 'var(--gray-200)'}
+                    />
+                    <button type="submit" className="btn btn-primary">Envoyer</button>
+                  </form>
+                </div>
+              </>
+            )
+          }
+        </div>
+      </div>
     </div>
   );
 }

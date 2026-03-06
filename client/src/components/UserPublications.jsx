@@ -1,79 +1,90 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { api } from '../api';
 
-export default function UserPublications({ userToken }) {
-  const [pubs, setPubs] = useState(null);
-  const [single, setSingle] = useState(null);
+const CAT_LABELS = { IMMIGRATION: 'Immigration', JOB: 'Emploi', ETUDE: 'Études' };
+const CAT_BADGES = { IMMIGRATION: 'badge-immigration', JOB: 'badge-job', ETUDE: 'badge-etude' };
+
+export default function UserPublications({ userToken, onResponse }) {
+  const [pubs, setPubs] = useState([]);
+  const [total, setTotal] = useState(0);
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
-  const [pubId, setPubId] = useState('');
-  const [result, setResult] = useState('');
+  const [error, setError] = useState('');
+  const limit = 10;
 
-  async function loadPubs() {
-    try {
-      const params = new URLSearchParams({ page, ...(category && { category }) });
-      const data = await api.get(`/publications?${params}`, 'user');
-      setPubs(data);
-      setResult('');
-    } catch (err) {
-      setResult('ERREUR: ' + err.message);
-    }
-  }
+  const load = useCallback(async () => {
+    const params = new URLSearchParams({ page, limit });
+    if (category) params.set('category', category);
+    const r = await api.get(`/publications?${params}`, 'user');
+    onResponse({ ...r, method: 'GET', path: `/api/publications?${params}` });
+    if (r.ok) { setPubs(r.data.publications || []); setTotal(r.data.total || 0); setError(''); }
+    else setError(r.data?.error || 'Accès refusé — compte non actif ou abonnement expiré');
+  }, [page, category, onResponse]);
 
-  async function loadSingle() {
-    if (!pubId) return setResult('ID requis');
-    try {
-      const data = await api.get(`/publications/${pubId}`, 'user');
-      setSingle(data);
-      setResult('');
-    } catch (err) {
-      setResult('ERREUR: ' + err.message);
-    }
-  }
+  useEffect(() => { if (userToken) load(); }, [userToken, load]);
 
-  if (!userToken) return <p><em>Connectez-vous en tant qu'utilisateur pour accéder.</em></p>;
+  if (!userToken) return <div className="alert alert-warn">Connectez-vous pour accéder aux publications.</div>;
 
   return (
     <div>
-      <h2>Publications (Utilisateur)</h2>
-      <div>
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="">Toutes catégories</option>
-          <option>IMMIGRATION</option>
-          <option>JOB</option>
-          <option>ETUDE</option>
-        </select>{' '}
-        Page:{' '}
-        <input type="number" value={page} min={1} onChange={(e) => setPage(e.target.value)} style={{ width: 50 }} />{' '}
-        <button onClick={loadPubs}>GET /publications</button>
+      <div className="page-title">Publications</div>
+      <div className="page-subtitle">Guides, offres d'emploi et ressources pour votre immigration</div>
+
+      {error && <div className="alert alert-error">⚠ {error}</div>}
+
+      <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap' }}>
+        {[{ value: '', label: 'Tout' }, { value: 'IMMIGRATION', label: 'Immigration' }, { value: 'JOB', label: 'Emploi' }, { value: 'ETUDE', label: 'Études' }].map((c) => (
+          <button
+            key={c.value}
+            className={`btn ${category === c.value ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+            onClick={() => { setCategory(c.value); setPage(1); }}
+          >
+            {c.label}
+          </button>
+        ))}
+        <button className="btn btn-secondary btn-sm" onClick={load} style={{ marginLeft: 'auto' }}>Rafraîchir</button>
       </div>
-      {pubs && (
-        <div>
-          <p>Total: {pubs.total}</p>
-          <table border="1" cellPadding="4">
-            <thead>
-              <tr><th>ID</th><th>Titre</th><th>Catégorie</th><th>Date</th></tr>
-            </thead>
-            <tbody>
-              {pubs.publications.map((p) => (
-                <tr key={p.id}>
-                  <td>{p.id}</td>
-                  <td>{p.title}</td>
-                  <td>{p.category}</td>
-                  <td>{new Date(p.created_at).toLocaleDateString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+      {pubs.length === 0
+        ? (
+          <div className="empty-state" style={{ background: 'var(--white)', borderRadius: 12, border: '1px solid var(--gray-200)' }}>
+            <div className="empty-state-icon">📭</div>
+            <div className="empty-state-text">Aucune publication disponible</div>
+          </div>
+        )
+        : pubs.map((p) => (
+          <div key={p.id} className="pub-card">
+            <div className="pub-meta">
+              <span className={`badge ${CAT_BADGES[p.category] || 'badge-cat'}`}>{CAT_LABELS[p.category] || p.category}</span>
+              <span>{new Date(p.created_at).toLocaleDateString('fr-FR')}</span>
+              {p.webinar_link && (
+                <a href={p.webinar_link} target="_blank" rel="noreferrer" className="btn btn-outline btn-xs" style={{ textDecoration: 'none' }}>
+                  Webinaire
+                </a>
+              )}
+              {p.consultation_link && (
+                <a href={p.consultation_link} target="_blank" rel="noreferrer" className="btn btn-outline btn-xs" style={{ textDecoration: 'none' }}>
+                  Consultation
+                </a>
+              )}
+            </div>
+            <div className="pub-card-title">{p.title}</div>
+            <div className="pub-body">{p.body}</div>
+          </div>
+        ))
+      }
+
+      {total > 0 && (
+        <div className="pagination" style={{ marginTop: 16 }}>
+          <button className="btn btn-secondary btn-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            ← Précédent
+          </button>
+          <span className="page-info">Page {page} · {total} publication(s)</span>
+          <button className="btn btn-secondary btn-sm" disabled={page * limit >= total} onClick={() => setPage((p) => p + 1)}>
+            Suivant →
+          </button>
         </div>
       )}
-      <hr />
-      <div>
-        <label>ID publication: <input value={pubId} onChange={(e) => setPubId(e.target.value)} /></label>{' '}
-        <button onClick={loadSingle}>GET /publications/:id</button>
-      </div>
-      {single && <pre>{JSON.stringify(single, null, 2)}</pre>}
-      {result && <pre>{result}</pre>}
     </div>
   );
 }
