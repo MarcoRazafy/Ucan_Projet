@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api';
 
 export default function AdminUsers({ adminToken }) {
@@ -11,8 +11,13 @@ export default function AdminUsers({ adminToken }) {
 
   async function loadUsers() {
     try {
-      const params = new URLSearchParams({ page, ...(search && { search }), ...(status && { status }) });
-      const data = await api.get(`/admin/users?${params}`, 'admin');
+      const params = new URLSearchParams({
+        page: String(page),
+        ...(search && { search }),
+        ...(status && { status })
+      });
+
+      const data = await api.get(`/admin/users?${params.toString()}`, 'admin');
       setUsers(data);
       setResult('');
     } catch (err) {
@@ -44,16 +49,29 @@ export default function AdminUsers({ adminToken }) {
     }
   }
 
+  useEffect(() => {
+    if (adminToken) {
+      loadUsers();
+    }
+  }, [adminToken, page]);
   if (!adminToken) return <p><em>Connectez-vous en admin pour accéder.</em></p>;
 
   return (
     <div>
       <h2>Gestion Utilisateurs (Admin)</h2>
+
       <button onClick={loadStats}>GET /admin/users/stats</button>
       {stats && <pre>{JSON.stringify(stats, null, 2)}</pre>}
+
       <hr />
+
       <div>
-        <input placeholder="Recherche email/nom" value={search} onChange={(e) => setSearch(e.target.value)} />{' '}
+        <input
+          placeholder="Recherche email/nom"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />{' '}
+
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">Tous statuts</option>
           <option value="PENDING">PENDING</option>
@@ -61,15 +79,34 @@ export default function AdminUsers({ adminToken }) {
           <option value="SUSPENDED">SUSPENDED</option>
           <option value="DELETED">DELETED</option>
         </select>{' '}
-        <input type="number" value={page} min={1} onChange={(e) => setPage(e.target.value)} style={{ width: 50 }} />{' '}
+
+        <input
+          type="number"
+          value={page}
+          min={1}
+          onChange={(e) => setPage(Number(e.target.value))}
+          style={{ width: 50 }}
+        />{' '}
+
         <button onClick={loadUsers}>GET /admin/users</button>
       </div>
+
       {users && (
         <div>
-          <p>Total: {users.total} | Page: {users.page}/{Math.ceil(users.total / users.limit)}</p>
+          <p>
+            Total: {users.total} | Page: {users.page}/{Math.ceil(users.total / users.limit)}
+          </p>
+
           <table border="1" cellPadding="4">
             <thead>
-              <tr><th>ID</th><th>Nom</th><th>Email</th><th>Status</th><th>Expire</th><th>Actions</th></tr>
+              <tr>
+                <th>ID</th>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th>Expire</th>
+                <th>Actions</th>
+              </tr>
             </thead>
             <tbody>
               {users.users.map((u) => (
@@ -78,7 +115,11 @@ export default function AdminUsers({ adminToken }) {
                   <td>{u.name}</td>
                   <td>{u.email}</td>
                   <td>{u.status}</td>
-                  <td>{u.subscription_expires_at ? new Date(u.subscription_expires_at).toLocaleDateString() : '-'}</td>
+                  <td>
+                    {u.subscription_expires_at
+                      ? new Date(u.subscription_expires_at).toLocaleDateString()
+                      : '-'}
+                  </td>
                   <td>
                     <button onClick={() => action(u.id, 'activate')}>Activer</button>{' '}
                     <button onClick={() => action(u.id, 'suspend')}>Suspendre</button>{' '}
@@ -91,6 +132,7 @@ export default function AdminUsers({ adminToken }) {
           </table>
         </div>
       )}
+
       {result && <pre>{result}</pre>}
     </div>
   );
