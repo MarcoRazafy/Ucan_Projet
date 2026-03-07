@@ -45,7 +45,7 @@ export default function PublicationsPage() {
           </div>
           <h1 className="text-xl font-bold text-gray-900 mb-4">{selected.title}</h1>
           {selected.image_url && (
-            <img src={`/uploads/${selected.image_url}`} alt="" className="w-full h-48 object-cover rounded-lg mb-4" />
+            <img src={selected.image_url} alt="" className="w-full h-48 object-cover rounded-lg mb-4" />
           )}
           <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{selected.content || selected.body}</p>
           <div className="flex gap-3 mt-5 pt-5 border-t border-gray-100">

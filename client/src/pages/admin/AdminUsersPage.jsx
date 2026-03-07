@@ -28,9 +28,10 @@ export default function AdminUsersPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [actionErr, setActionErr] = useState('');
+  const [actionErr, setActionErr] = useState(''); 
   const limit = 10;
 
+  
   const load = useCallback(async () => {
     setLoading(true);
     const params = new URLSearchParams({ page, limit });

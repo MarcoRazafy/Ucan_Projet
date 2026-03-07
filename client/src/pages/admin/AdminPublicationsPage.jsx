@@ -11,7 +11,6 @@ import {
   faXmark,
   faPenToSquare,
   faTrash,
-  faFolderOpen,
   faGlobe,
   faUserTie,
   faImage,
@@ -20,6 +19,7 @@ import {
   faFileLines,
   faFilter,
   faBullhorn,
+  faArrowLeft,
 } from '@fortawesome/free-solid-svg-icons';
 
 const CATS = ['IMMIGRATION', 'JOB', 'ETUDE'];
@@ -32,6 +32,8 @@ const EMPTY_FORM = {
   webinar_link: '',
   consultation_link: '',
 };
+
+const API_BASE_URL = 'http://localhost:3000';
 
 function categoryBadge(category) {
   switch (category) {
@@ -46,6 +48,12 @@ function categoryBadge(category) {
   }
 }
 
+function getImageUrl(imageUrl) {
+  if (!imageUrl) return '';
+  if (imageUrl.startsWith('http')) return imageUrl;
+  return `${API_BASE_URL}${imageUrl}`;
+}
+
 export default function AdminPublicationsPage() {
   const [pubs, setPubs] = useState([]);
   const [total, setTotal] = useState(0);
@@ -53,28 +61,35 @@ export default function AdminPublicationsPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
+  const [selected, setSelected] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [file, setFile] = useState(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
 
-  const set = (k) => (e) =>
-    setForm((f) => ({
-      ...f,
-      [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value,
+  const set = (key) => (e) =>
+    setForm((prev) => ({
+      ...prev,
+      [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value,
     }));
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErr('');
+
     const params = new URLSearchParams({ page: 1, limit: 20 });
     if (filterCat) params.set('category', filterCat);
 
     const r = await adminApi.getPublications(params);
+
     if (r.ok) {
       setPubs(r.data.publications || []);
       setTotal(r.data.total || 0);
+    } else {
+      setErr(r.data?.error || 'Erreur lors du chargement des publications');
     }
+
     setLoading(false);
   }, [filterCat]);
 
@@ -82,22 +97,28 @@ export default function AdminPublicationsPage() {
     load();
   }, [load]);
 
-  function startCreate() {
+  function resetFormState() {
     setEditId(null);
     setForm(EMPTY_FORM);
     setFile(null);
-    setShowForm(true);
     setErr('');
+  }
+
+  function startCreate() {
+    setSelected(null);
+    resetFormState();
     setMsg('');
+    setShowForm(true);
   }
 
   function startEdit(p) {
+    setSelected(null);
     setEditId(p.id);
     setForm({
-      title: p.title,
-      body: p.body || '',
-      category: p.category,
-      is_published: p.is_published,
+      title: p.title || '',
+      body: p.body || p.content || '',
+      category: p.category || 'IMMIGRATION',
+      is_published: !!p.is_published,
       webinar_link: p.webinar_link || '',
       consultation_link: p.consultation_link || '',
     });
@@ -114,10 +135,16 @@ export default function AdminPublicationsPage() {
     setMsg('');
 
     const fd = new FormData();
+
     Object.entries(form).forEach(([k, v]) => {
-      if (v !== '') fd.append(k, String(v));
+      if (v !== '') {
+        fd.append(k, String(v));
+      }
     });
-    if (file) fd.append('image', file);
+
+    if (file) {
+      fd.append('image', file);
+    }
 
     const r = editId
       ? await adminApi.updatePublication(editId, fd, true)
@@ -126,7 +153,8 @@ export default function AdminPublicationsPage() {
     if (r.ok) {
       setMsg(editId ? 'Publication mise à jour avec succès' : 'Publication créée avec succès');
       setShowForm(false);
-      load();
+      resetFormState();
+      await load();
     } else {
       setErr(r.data?.error || 'Erreur lors de la sauvegarde');
     }
@@ -136,22 +164,141 @@ export default function AdminPublicationsPage() {
 
   async function del(id) {
     if (!confirm('Supprimer cette publication ?')) return;
+
     const r = await adminApi.deletePublication(id);
-    if (r.ok) load();
-    else setErr(r.data?.error || 'Erreur lors de la suppression');
+
+    if (r.ok) {
+      if (selected && selected.id === id) {
+        setSelected(null);
+      }
+      setMsg('Publication supprimée avec succès');
+      load();
+    } else {
+      setErr(r.data?.error || 'Erreur lors de la suppression');
+    }
+  }
+
+  if (selected) {
+    return (
+      <div className="min-h-screen bg-[#F8F8FA] p-4 md:p-6 lg:p-8">
+        <div className="max-w-4xl mx-auto space-y-5">
+          {err && (
+            <Alert type="error" onClose={() => setErr('')}>
+              {err}
+            </Alert>
+          )}
+
+          {msg && (
+            <Alert type="success" onClose={() => setMsg('')}>
+              {msg}
+            </Alert>
+          )}
+
+          <button
+            onClick={() => setSelected(null)}
+            className="inline-flex items-center gap-2 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB]"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} />
+            Retour
+          </button>
+
+          <div className="rounded-3xl border border-[#ECECF1] bg-white p-6 shadow-sm md:p-8">
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className={categoryBadge(selected.category)}>
+                {catLabel(selected.category)}
+              </span>
+
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
+                  selected.is_published
+                    ? 'bg-green-100 text-green-700'
+                    : 'bg-gray-100 text-gray-600'
+                }`}
+              >
+                {selected.is_published && (
+                  <FontAwesomeIcon icon={faCircleCheck} className="text-[10px]" />
+                )}
+                {selected.is_published ? 'Publié' : 'Brouillon'}
+              </span>
+
+              <span className="text-xs text-[#6B7280]">
+                {fmtDate(selected.created_at)}
+              </span>
+            </div>
+
+            <h1 className="mb-5 text-2xl font-bold text-[#1F1F28] md:text-3xl">
+              {selected.title}
+            </h1>
+
+            {selected.image_url && (
+              <img
+                src={getImageUrl(selected.image_url)}
+                alt={selected.title}
+                className="mb-5 w-full rounded-2xl border border-[#ECECF1] object-cover"
+              />
+            )}
+
+            <p className="whitespace-pre-wrap text-sm leading-7 text-[#4B5563]">
+              {selected.body || selected.content || ''}
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-3 border-t border-[#F1F1F4] pt-5">
+              {selected.webinar_link && (
+                <a
+                  href={selected.webinar_link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                >
+                  <FontAwesomeIcon icon={faGlobe} />
+                  Rejoindre le webinaire
+                </a>
+              )}
+
+              {selected.consultation_link && (
+                <a
+                  href={selected.consultation_link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
+                >
+                  <FontAwesomeIcon icon={faUserTie} />
+                  Prendre rendez-vous
+                </a>
+              )}
+
+              <button
+                onClick={() => startEdit(selected)}
+                className="inline-flex items-center gap-2 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-semibold text-[#374151] transition hover:bg-[#F9FAFB]"
+              >
+                <FontAwesomeIcon icon={faPenToSquare} />
+                Modifier
+              </button>
+
+              <button
+                onClick={() => del(selected.id)}
+                className="inline-flex items-center gap-2 rounded-2xl bg-[#E71C24] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#BF1F25]"
+              >
+                <FontAwesomeIcon icon={faTrash} />
+                Supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-[#F8F8FA] p-4 md:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto space-y-8">
-        {/* Header */}
         <div className="rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm md:px-8">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-[#1F1F28]">
+              <h1 className="text-2xl font-bold text-[#1F1F28] md:text-3xl">
                 Gestion des publications
               </h1>
-              <p className="mt-2 text-sm md:text-base text-[#6B7280]">
+              <p className="mt-2 text-sm text-[#6B7280] md:text-base">
                 Créez, modifiez et organisez les contenus visibles sur la plateforme UCAN.
               </p>
             </div>
@@ -184,7 +331,6 @@ export default function AdminPublicationsPage() {
           </Alert>
         )}
 
-        {/* Form */}
         {showForm && (
           <div className="rounded-3xl border border-[#ECECF1] bg-white p-6 shadow-sm md:p-8">
             <div className="mb-6 flex items-center gap-3">
@@ -301,8 +447,8 @@ export default function AdminPublicationsPage() {
                     <select
                       value={String(form.is_published)}
                       onChange={(e) =>
-                        setForm((f) => ({
-                          ...f,
+                        setForm((prev) => ({
+                          ...prev,
                           is_published: e.target.value === 'true',
                         }))
                       }
@@ -315,6 +461,7 @@ export default function AdminPublicationsPage() {
                       <FontAwesomeIcon icon={faChevronDown} className="text-xs" />
                     </span>
                   </div>
+
                   <p className="mt-2 text-xs text-[#6B7280]">
                     Une publication publiée peut être visible immédiatement aux utilisateurs.
                   </p>
@@ -329,10 +476,11 @@ export default function AdminPublicationsPage() {
                       <FontAwesomeIcon icon={faImage} className="text-[#E71C24]" />
                       Ajouter une image
                     </div>
+
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={(e) => setFile(e.target.files[0])}
+                      onChange={(e) => setFile(e.target.files?.[0] || null)}
                       className="w-full text-sm text-[#6B7280] file:mr-4 file:rounded-xl file:border-0 file:bg-red-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#E71C24] hover:file:bg-red-100"
                     />
                   </div>
@@ -361,7 +509,6 @@ export default function AdminPublicationsPage() {
           </div>
         )}
 
-        {/* List */}
         <div className="overflow-hidden rounded-3xl border border-[#ECECF1] bg-white shadow-sm">
           <div className="flex flex-col gap-4 border-b border-[#ECECF1] px-5 py-5 md:flex-row md:items-center md:justify-between">
             <div>
@@ -377,6 +524,7 @@ export default function AdminPublicationsPage() {
               <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#9CA3AF]">
                 <FontAwesomeIcon icon={faFilter} />
               </span>
+
               <select
                 value={filterCat}
                 onChange={(e) => setFilterCat(e.target.value)}
@@ -409,7 +557,8 @@ export default function AdminPublicationsPage() {
               {pubs.map((p) => (
                 <div
                   key={p.id}
-                  className="flex flex-col gap-4 px-5 py-5 transition hover:bg-[#FAFAFB] md:flex-row md:items-start md:justify-between"
+                  className="flex cursor-pointer flex-col gap-4 px-5 py-5 transition hover:bg-[#FAFAFB] md:flex-row md:items-start md:justify-between"
+                  onClick={() => setSelected(p)}
                 >
                   <div className="flex min-w-0 flex-1 gap-4">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50">
@@ -445,8 +594,8 @@ export default function AdminPublicationsPage() {
                       </h4>
 
                       <p className="max-w-3xl text-sm leading-6 text-[#6B7280]">
-                        {(p.body || '').slice(0, 220)}
-                        {(p.body || '').length > 220 ? '...' : ''}
+                        {(p.body || p.content || '').slice(0, 220)}
+                        {(p.body || p.content || '').length > 220 ? '...' : ''}
                       </p>
                     </div>
                   </div>
@@ -454,7 +603,10 @@ export default function AdminPublicationsPage() {
                   <div className="flex shrink-0 flex-wrap gap-2">
                     <button
                       className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB]"
-                      onClick={() => startEdit(p)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startEdit(p);
+                      }}
                     >
                       <FontAwesomeIcon icon={faPenToSquare} />
                       Éditer
@@ -462,7 +614,10 @@ export default function AdminPublicationsPage() {
 
                     <button
                       className="inline-flex items-center gap-2 rounded-xl bg-[#E71C24] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#BF1F25]"
-                      onClick={() => del(p.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        del(p.id);
+                      }}
                     >
                       <FontAwesomeIcon icon={faTrash} />
                       Supprimer
