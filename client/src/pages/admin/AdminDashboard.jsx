@@ -8,10 +8,12 @@ import {
   faUserCheck,
   faUserClock,
   faUserSlash,
-  faUser,
+  faChartLine,
   faNewspaper,
   faCircleCheck,
-  faFileLines,
+  faClock,
+  faBan,
+  faArrowTrendUp,
 } from '@fortawesome/free-solid-svg-icons';
 
 export default function AdminDashboard() {
@@ -33,38 +35,49 @@ export default function AdminDashboard() {
     });
   }, []);
 
-  const statCards = stats
-    ? [
-        {
-          label: 'Utilisateurs',
-          value: stats.total,
-          icon: faUsers,
-          iconBg: 'bg-red-50',
-          iconColor: 'text-[#E71C24]',
-        },
-        {
-          label: 'Actifs',
-          value: stats.active,
-          icon: faUserCheck,
-          iconBg: 'bg-green-50',
-          iconColor: 'text-green-600',
-        },
-        {
-          label: 'En attente',
-          value: stats.pending,
-          icon: faUserClock,
-          iconBg: 'bg-amber-50',
-          iconColor: 'text-amber-600',
-        },
-        {
-          label: 'Suspendus',
-          value: stats.suspended,
-          icon: faUserSlash,
-          iconBg: 'bg-rose-50',
-          iconColor: 'text-rose-600',
-        },
-      ]
-    : [];
+  const totalUsers = stats?.total || 0;
+  const activeUsers = stats?.active || 0;
+  const pendingUsers = stats?.pending || 0;
+  const suspendedUsers = stats?.suspended || 0;
+
+  const activePercent = totalUsers ? Math.round((activeUsers / totalUsers) * 100) : 0;
+  const pendingPercent = totalUsers ? Math.round((pendingUsers / totalUsers) * 100) : 0;
+  const suspendedPercent = totalUsers ? Math.round((suspendedUsers / totalUsers) * 100) : 0;
+
+  const statCards = [
+    {
+      label: 'Utilisateurs',
+      value: totalUsers,
+      icon: faUsers,
+      iconBg: 'bg-red-100',
+      iconColor: 'text-[#E71C24]',
+      border: 'border-red-100',
+    },
+    {
+      label: 'Actifs',
+      value: activeUsers,
+      icon: faUserCheck,
+      iconBg: 'bg-green-100',
+      iconColor: 'text-green-600',
+      border: 'border-green-100',
+    },
+    {
+      label: 'En attente',
+      value: pendingUsers,
+      icon: faUserClock,
+      iconBg: 'bg-amber-100',
+      iconColor: 'text-amber-600',
+      border: 'border-amber-100',
+    },
+    {
+      label: 'Suspendus',
+      value: suspendedUsers,
+      icon: faUserSlash,
+      iconBg: 'bg-slate-200',
+      iconColor: 'text-slate-600',
+      border: 'border-slate-200',
+    },
+  ];
 
   const getStatusStyle = (status) => {
     switch (status) {
@@ -73,105 +86,208 @@ export default function AdminDashboard() {
       case 'PENDING':
         return 'bg-amber-100 text-amber-700';
       case 'SUSPENDED':
-        return 'bg-rose-100 text-rose-700';
+        return 'bg-red-100 text-red-700';
       case 'DELETED':
-        return 'bg-gray-100 text-gray-600';
+        return 'bg-slate-200 text-slate-600';
       default:
-        return 'bg-gray-100 text-gray-600';
+        return 'bg-slate-100 text-slate-600';
     }
+  };
+
+  const getUserInitial = (name) => {
+    return name?.charAt(0)?.toUpperCase() || '?';
+  };
+
+  const getPubStatusStyle = (isPublished) => {
+    return isPublished
+      ? 'bg-green-100 text-green-700'
+      : 'bg-slate-200 text-slate-600';
   };
 
   if (loading) {
     return (
-      <div className="flex justify-center py-24">
+      <div className="flex justify-center py-20">
         <Spinner color="black" size="lg" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F8FA] p-4 md:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-screen bg-[#F8F8FA] p-4 md:p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <div className="rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm md:px-8">
-          <h1 className="text-2xl md:text-3xl font-bold text-[#1F1F28]">
-            Dashboard administrateur
-          </h1>
-          <p className="mt-2 text-sm md:text-base text-[#6B7280]">
-            Vue d’ensemble de la plateforme UCAN, des utilisateurs et des publications récentes.
-          </p>
+        <div className="rounded-3xl bg-white border border-[#ECECF1] shadow-sm px-6 py-6 md:px-8">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium text-[#BF1F25] mb-2">Administration UCAN</p>
+              <h1 className="text-3xl font-bold text-[#1F1F28]">Dashboard</h1>
+              <p className="text-sm text-[#6B7280] mt-2">
+                Vue d’ensemble de la plateforme, des utilisateurs et des publications.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-2xl bg-[#FFF5F5] border border-[#F8D7DA] px-4 py-3">
+              <div className="w-11 h-11 rounded-xl bg-[#E71C24] flex items-center justify-center text-white">
+                <FontAwesomeIcon icon={faChartLine} />
+              </div>
+              <div>
+                <p className="text-xs text-[#6B7280]">Performance globale</p>
+                <p className="text-lg font-bold text-[#1F1F28]">{activePercent}% actifs</p>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Stats */}
+        {/* Stat cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-          {statCards.map((s) => (
+          {statCards.map((item) => (
             <div
-              key={s.label}
-              className="rounded-2xl border border-[#ECECF1] bg-white p-5 shadow-sm transition hover:shadow-md"
+              key={item.label}
+              className={`bg-white border ${item.border} rounded-3xl p-5 shadow-sm hover:shadow-md transition-all`}
             >
-              <div
-                className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${s.iconBg}`}
-              >
-                <FontAwesomeIcon icon={s.icon} className={`text-lg ${s.iconColor}`} />
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm text-[#6B7280]">{item.label}</p>
+                  <h3 className="text-3xl font-bold text-[#1F1F28] mt-2">{item.value}</h3>
+                </div>
+
+                <div className={`w-12 h-12 rounded-2xl ${item.iconBg} flex items-center justify-center`}>
+                  <FontAwesomeIcon icon={item.icon} className={`text-lg ${item.iconColor}`} />
+                </div>
               </div>
 
-              <div className="text-3xl font-bold text-[#1F1F28]">
-                {s.value ?? '—'}
+              <div className="mt-4 flex items-center gap-2 text-xs text-[#6B7280]">
+                <FontAwesomeIcon icon={faArrowTrendUp} className="text-[#E71C24]" />
+                <span>Suivi en temps réel</span>
               </div>
-              <div className="mt-1 text-sm text-[#6B7280]">{s.label}</div>
             </div>
           ))}
         </div>
 
-        {/* Content */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          {/* Recent users */}
-          <div className="overflow-hidden rounded-3xl border border-[#ECECF1] bg-white shadow-sm">
-            <div className="flex items-center justify-between border-b border-[#ECECF1] px-6 py-4">
-              <div>
-                <h3 className="text-lg font-semibold text-[#1F1F28]">
-                  Derniers utilisateurs
-                </h3>
-                <p className="text-sm text-[#6B7280]">
-                  Aperçu des comptes récemment enregistrés
-                </p>
+        {/* Statistics section */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <div className="xl:col-span-2 bg-white border border-[#ECECF1] rounded-3xl shadow-sm p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-11 h-11 rounded-2xl bg-[#FFE5E7] flex items-center justify-center text-[#E71C24]">
+                <FontAwesomeIcon icon={faChartLine} />
               </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50">
-                <FontAwesomeIcon icon={faUser} className="text-[#E71C24]" />
+              <div>
+                <h2 className="text-lg font-bold text-[#1F1F28]">Statistiques utilisateurs</h2>
+                <p className="text-sm text-[#6B7280]">Répartition actuelle des comptes</p>
               </div>
             </div>
 
-            <div className="divide-y divide-[#F1F1F4]">
+            <div className="space-y-5">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2 text-sm font-medium text-[#1F1F28]">
+                    <FontAwesomeIcon icon={faCircleCheck} className="text-green-600" />
+                    <span>Utilisateurs actifs</span>
+                  </div>
+                  <span className="text-sm font-semibold text-green-600">{activePercent}%</span>
+                </div>
+                <div className="w-full h-3 bg-[#F1F2F4] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-green-500 rounded-full transition-all duration-500"
+                    style={{ width: `${activePercent}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2 text-sm font-medium text-[#1F1F28]">
+                    <FontAwesomeIcon icon={faClock} className="text-amber-600" />
+                    <span>En attente d’activation</span>
+                  </div>
+                  <span className="text-sm font-semibold text-amber-600">{pendingPercent}%</span>
+                </div>
+                <div className="w-full h-3 bg-[#F1F2F4] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-amber-500 rounded-full transition-all duration-500"
+                    style={{ width: `${pendingPercent}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2 text-sm font-medium text-[#1F1F28]">
+                    <FontAwesomeIcon icon={faBan} className="text-slate-600" />
+                    <span>Comptes suspendus</span>
+                  </div>
+                  <span className="text-sm font-semibold text-slate-600">{suspendedPercent}%</span>
+                </div>
+                <div className="w-full h-3 bg-[#F1F2F4] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-slate-500 rounded-full transition-all duration-500"
+                    style={{ width: `${suspendedPercent}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#ECECF1] rounded-3xl shadow-sm p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-11 h-11 rounded-2xl bg-[#FFE5E7] flex items-center justify-center text-[#E71C24]">
+                <FontAwesomeIcon icon={faNewspaper} />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-[#1F1F28]">Résumé rapide</h2>
+                <p className="text-sm text-[#6B7280]">Indicateurs clés</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="rounded-2xl bg-[#F8F8FA] border border-[#ECECF1] p-4">
+                <p className="text-xs uppercase tracking-wide text-[#6B7280]">Total comptes</p>
+                <p className="text-2xl font-bold text-[#1F1F28] mt-1">{totalUsers}</p>
+              </div>
+
+              <div className="rounded-2xl bg-[#FFF5F5] border border-[#F8D7DA] p-4">
+                <p className="text-xs uppercase tracking-wide text-[#BF1F25]">Taux d’activation</p>
+                <p className="text-2xl font-bold text-[#E71C24] mt-1">{activePercent}%</p>
+              </div>
+
+              <div className="rounded-2xl bg-[#F8F8FA] border border-[#ECECF1] p-4">
+                <p className="text-xs uppercase tracking-wide text-[#6B7280]">Publications récentes</p>
+                <p className="text-2xl font-bold text-[#1F1F28] mt-1">{recentPubs.length}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom tables */}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          {/* Recent users */}
+          <div className="bg-white border border-[#ECECF1] rounded-3xl shadow-sm overflow-hidden">
+            <div className="px-6 py-5 border-b border-[#ECECF1] flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-[#1F1F28]">Derniers utilisateurs</h3>
+                <p className="text-sm text-[#6B7280]">Les 5 comptes les plus récents</p>
+              </div>
+            </div>
+
+            <div className="divide-y divide-[#F1F2F4]">
               {recentUsers.length === 0 ? (
                 <div className="px-6 py-10 text-center text-sm text-[#6B7280]">
-                  Aucun utilisateur
+                  Aucun utilisateur trouvé
                 </div>
               ) : (
                 recentUsers.map((u) => (
-                  <div
-                    key={u.id}
-                    className="flex items-center justify-between gap-4 px-6 py-4"
-                  >
-                    <div className="flex items-center gap-4 min-w-0">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E71C24] text-sm font-bold text-white shrink-0">
-                        {u.name?.charAt(0)?.toUpperCase() || '?'}
+                  <div key={u.id} className="px-6 py-4 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-11 h-11 rounded-full bg-[#E71C24] text-white flex items-center justify-center font-semibold shadow-sm flex-shrink-0">
+                        {getUserInitial(u.name)}
                       </div>
-
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-[#1F1F28]">
-                          {u.name}
-                        </div>
-                        <div className="truncate text-sm text-[#6B7280]">
-                          {u.email}
-                        </div>
+                        <p className="text-sm font-semibold text-[#1F1F28] truncate">{u.name}</p>
+                        <p className="text-xs text-[#6B7280] truncate">{u.email}</p>
                       </div>
                     </div>
 
-                    <span
-                      className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(
-                        u.status
-                      )}`}
-                    >
+                    <span className={`text-xs font-semibold px-3 py-1 rounded-full ${getStatusStyle(u.status)}`}>
                       {u.status}
                     </span>
                   </div>
@@ -181,60 +297,28 @@ export default function AdminDashboard() {
           </div>
 
           {/* Recent publications */}
-          <div className="overflow-hidden rounded-3xl border border-[#ECECF1] bg-white shadow-sm">
-            <div className="flex items-center justify-between border-b border-[#ECECF1] px-6 py-4">
+          <div className="bg-white border border-[#ECECF1] rounded-3xl shadow-sm overflow-hidden">
+            <div className="px-6 py-5 border-b border-[#ECECF1] flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-semibold text-[#1F1F28]">
-                  Dernières publications
-                </h3>
-                <p className="text-sm text-[#6B7280]">
-                  Publications ajoutées récemment sur la plateforme
-                </p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50">
-                <FontAwesomeIcon icon={faNewspaper} className="text-[#E71C24]" />
+                <h3 className="text-lg font-bold text-[#1F1F28]">Dernières publications</h3>
+                <p className="text-sm text-[#6B7280]">Les plus récentes sur la plateforme</p>
               </div>
             </div>
 
-            <div className="divide-y divide-[#F1F1F4]">
+            <div className="divide-y divide-[#F1F2F4]">
               {recentPubs.length === 0 ? (
                 <div className="px-6 py-10 text-center text-sm text-[#6B7280]">
-                  Aucune publication
+                  Aucune publication trouvée
                 </div>
               ) : (
                 recentPubs.map((p) => (
-                  <div
-                    key={p.id}
-                    className="flex items-center justify-between gap-4 px-6 py-4"
-                  >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <div className="mt-1 flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1F2] shrink-0">
-                        <FontAwesomeIcon
-                          icon={faFileLines}
-                          className="text-[#E71C24] text-sm"
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-[#1F1F28]">
-                          {p.title}
-                        </div>
-                        <div className="text-sm text-[#6B7280]">
-                          {fmtDate(p.created_at)}
-                        </div>
-                      </div>
+                  <div key={p.id} className="px-6 py-4 flex items-center justify-between gap-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-[#1F1F28] truncate">{p.title}</p>
+                      <p className="text-xs text-[#6B7280] mt-1">{fmtDate(p.created_at)}</p>
                     </div>
 
-                    <span
-                      className={`shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
-                        p.is_published
-                          ? 'bg-green-100 text-green-700'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}
-                    >
-                      {p.is_published && (
-                        <FontAwesomeIcon icon={faCircleCheck} className="text-[10px]" />
-                      )}
+                    <span className={`text-xs font-semibold px-3 py-1 rounded-full ${getPubStatusStyle(p.is_published)}`}>
                       {p.is_published ? 'Publié' : 'Brouillon'}
                     </span>
                   </div>
