@@ -35,10 +35,10 @@ export default function AdminDashboard() {
     });
   }, []);
 
-  const totalUsers = stats?.total || 0;
-  const activeUsers = stats?.active || 0;
-  const pendingUsers = stats?.pending || 0;
-  const suspendedUsers = stats?.suspended || 0;
+  const totalUsers = Number(stats?.total_users || 0);
+  const activeUsers = Number(stats?.users_active || 0);
+  const pendingUsers = Number(stats?.users_pending || 0);
+  const suspendedUsers = Number(stats?.users_suspended || 0);
 
   const activePercent = totalUsers ? Math.round((activeUsers / totalUsers) * 100) : 0;
   const pendingPercent = totalUsers ? Math.round((pendingUsers / totalUsers) * 100) : 0;
