@@ -24,7 +24,7 @@ function PublicationCard({ publication }) {
   const [expanded, setExpanded] = useState(false);
 
   const text = publication.body || publication.content || '';
-  const shouldClamp = text.length > 420;
+  const shouldClamp = text.split('\n').length > 7; // Vérifie si le texte dépasse 7 lignes
 
   return (
     <article className="rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
@@ -62,8 +62,14 @@ function PublicationCard({ publication }) {
           <div className="mb-4">
             <p
               className={`whitespace-pre-wrap text-sm leading-7 text-[#374151] md:text-[15px] ${
-                !expanded && shouldClamp ? 'line-clamp-7' : ' '
+                !expanded && shouldClamp ? 'line-clamp-7' : ''
               }`}
+              style={{
+                display: '-webkit-box',
+                WebkitBoxOrient: 'vertical',
+                WebkitLineClamp: !expanded && shouldClamp ? 7 : 'unset',
+                overflow: !expanded && shouldClamp ? 'hidden' : 'visible',
+              }}
             >
               {text}
             </p>
