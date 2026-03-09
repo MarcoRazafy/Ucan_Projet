@@ -4,6 +4,14 @@ import { fmtDate, catLabel, catBadgeClass } from '../../utils/helpers';
 import Alert from '../../components/Alert';
 import EmptyState from '../../components/EmptyState';
 import Spinner from '../../components/Spinner';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faUserTie,
+  faImage,
+  faCalendarDays,
+  faChevronDown,
+  faChevronUp,
+} from '@fortawesome/free-solid-svg-icons';
 
 const CATS = [
   { value: '', label: 'Tout' },
@@ -12,6 +20,101 @@ const CATS = [
   { value: 'ETUDE', label: 'Études' },
 ];
 
+function PublicationCard({ publication }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const text = publication.content || publication.body || '';
+  const shouldClamp = text.length > 420;
+
+  return (
+    <article className="rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
+      <div className="p-5 md:p-6">
+        {/* Header profil admin */}
+        <div className="mb-4 flex items-start gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDEDEE] text-[#E71C24]">
+            <FontAwesomeIcon icon={faUserTie} className="text-lg" />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-[#1F1F28] md:text-base">
+                Admin UCAN
+              </h3>
+              <span className={catBadgeClass(publication.category)}>
+                {catLabel(publication.category)}
+              </span>
+            </div>
+
+            <div className="mt-1 inline-flex items-center gap-2 text-xs text-[#6B7280] md:text-sm">
+              <FontAwesomeIcon icon={faCalendarDays} className="text-[12px]" />
+              <span>{fmtDate(publication.created_at)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Titre */}
+        <h2 className="mb-3 text-xl font-bold leading-tight text-[#1F1F28] md:text-2xl">
+          {publication.title}
+        </h2>
+
+        {/* Légende */}
+        {text && (
+          <div className="mb-4">
+            <p
+              className={`whitespace-pre-wrap text-sm leading-7 text-[#374151] md:text-[15px] ${
+                !expanded && shouldClamp ? 'line-clamp-7' : ' '
+              }`}
+            >
+              {text}
+            </p>
+
+            {shouldClamp && (
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[#E71C24] transition hover:text-[#BF1F25]"
+              >
+                {expanded ? (
+                  <>
+                    Voir moins
+                    <FontAwesomeIcon icon={faChevronUp} className="text-xs" />
+                  </>
+                ) : (
+                  <>
+                    Voir plus
+                    <FontAwesomeIcon icon={faChevronDown} className="text-xs" />
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Image */}
+        {publication.image_url && (
+          <div className="overflow-hidden rounded-[20px] border border-[#F1F1F4] bg-[#FAFAFB]">
+            <img
+              src={publication.image_url}
+              alt={publication.title || 'Publication'}
+              className="h-auto max-h-[560px] w-full object-cover"
+            />
+          </div>
+        )}
+
+        {/* Fallback si pas d'image */}
+        {!publication.image_url && (
+          <div className="mt-2 flex h-[180px] w-full items-center justify-center rounded-[20px] border border-dashed border-[#E5E7EB] bg-[#FAFAFB] text-[#9CA3AF]">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <FontAwesomeIcon icon={faImage} />
+              <span>Aucune image</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
 export default function PublicationsPage() {
   const [pubs, setPubs] = useState([]);
   const [total, setTotal] = useState(0);
@@ -19,108 +122,106 @@ export default function PublicationsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selected, setSelected] = useState(null);
   const limit = 10;
 
   const load = useCallback(async () => {
     setLoading(true);
+
     const params = new URLSearchParams({ page, limit });
     if (cat) params.set('category', cat);
+
     const r = await userApi.getPublications(params);
-    if (r.ok) { setPubs(r.data.publications || []); setTotal(r.data.total || 0); setError(''); }
-    else setError(r.data?.error || 'Accès refusé — compte non actif ou abonnement expiré');
+
+    if (r.ok) {
+      setPubs(r.data.publications || []);
+      setTotal(r.data.total || 0);
+      setError('');
+    } else {
+      setError(r.data?.error || 'Accès refusé — compte non actif ou abonnement expiré');
+    }
+
     setLoading(false);
   }, [page, cat]);
 
-  useEffect(() => { load(); }, [load]);
-
-  if (selected) {
-    return (
-      <div className="max-w-3xl mx-auto">
-        <button onClick={() => setSelected(null)} className="btn-secondary mb-5">← Retour</button>
-        <div className="card p-6">
-          <div className="flex items-center gap-2 mb-3">
-            <span className={catBadgeClass(selected.category)}>{catLabel(selected.category)}</span>
-            <span className="text-xs text-gray-400">{fmtDate(selected.created_at)}</span>
-          </div>
-          <h1 className="text-xl font-bold text-gray-900 mb-4">{selected.title}</h1>
-          {selected.image_url && (
-            <img src={selected.image_url} alt="" className="w-full h-48 object-cover rounded-lg mb-4" />
-          )}
-          <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{selected.content || selected.body}</p>
-          <div className="flex gap-3 mt-5 pt-5 border-t border-gray-100">
-            {selected.webinar_link && (
-              <a href={selected.webinar_link} target="_blank" rel="noreferrer" className="btn-primary text-xs">
-                📹 Rejoindre le webinaire
-              </a>
-            )}
-            {selected.consultation_link && (
-              <a href={selected.consultation_link} target="_blank" rel="noreferrer" className="btn-outline-primary text-xs">
-                📅 Prendre rendez-vous
-              </a>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    load();
+  }, [load]);
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <div className="page-header">
-        <h1 className="page-title">Publications</h1>
-        <p className="page-sub">Guides, offres d'emploi et ressources pour votre projet d'immigration</p>
+    <div className="mx-auto max-w-4xl">
+      {/* Header */}
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-[#1F1F28] md:text-4xl">
+          Publications
+        </h1>
+        <p className="mt-2 text-sm text-[#6B7280] md:text-base">
+          Guides, opportunités et ressources pour votre projet avec UCAN
+        </p>
       </div>
 
       {error && <Alert type="error">{error}</Alert>}
 
-      <div className="flex gap-2 mb-5 flex-wrap">
-        {CATS.map(c => (
+      {/* Filtres */}
+      <div className="mb-6 flex flex-wrap gap-2">
+        {CATS.map((c) => (
           <button
             key={c.value}
-            onClick={() => { setCat(c.value); setPage(1); }}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${cat === c.value ? 'bg-[#C0392B] text-white' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300'}`}
+            onClick={() => {
+              setCat(c.value);
+              setPage(1);
+            }}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              cat === c.value
+                ? 'bg-[#E71C24] text-white shadow-sm'
+                : 'border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#E71C24] hover:text-[#E71C24]'
+            }`}
           >
             {c.label}
           </button>
         ))}
       </div>
 
+      {/* Liste */}
       {loading ? (
-        <div className="flex justify-center py-12"><Spinner color="red" size="md" /></div>
+        <div className="flex justify-center py-14">
+          <Spinner color="red" size="md" />
+        </div>
       ) : pubs.length === 0 ? (
-        <EmptyState icon="📭" title="Aucune publication" sub="Revenez plus tard ou changez de catégorie" />
+        <EmptyState
+          icon="📭"
+          title="Aucune publication"
+          sub="Revenez plus tard ou changez de catégorie"
+        />
       ) : (
-        <div className="space-y-3">
-          {pubs.map(p => (
-            <div
-              key={p.id}
-              className="card p-5 cursor-pointer hover:shadow-md transition-all hover:border-[#C0392B]/30 group"
-              onClick={() => setSelected(p)}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className={catBadgeClass(p.category)}>{catLabel(p.category)}</span>
-                    <span className="text-xs text-gray-400">{fmtDate(p.created_at)}</span>
-                    {p.webinar_link && <span className="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-semibold">Webinaire</span>}
-                    {p.consultation_link && <span className="text-[10px] bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-semibold">Consultation</span>}
-                  </div>
-                  <h3 className="font-bold text-gray-900 mb-1.5 group-hover:text-[#C0392B] transition-colors">{p.title}</h3>
-                  <p className="text-sm text-gray-500 line-clamp-2 leading-relaxed">{(p.content || p.body || '').slice(0, 160)}</p>
-                </div>
-                <span className="text-gray-300 group-hover:text-[#C0392B] transition-colors text-xl flex-shrink-0">›</span>
-              </div>
-            </div>
+        <div className="space-y-6">
+          {pubs.map((p) => (
+            <PublicationCard key={p.id} publication={p} />
           ))}
         </div>
       )}
 
+      {/* Pagination */}
       {total > limit && (
-        <div className="flex items-center justify-between mt-5 pt-4 border-t border-gray-200">
-          <button className="btn-secondary" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>← Précédent</button>
-          <span className="text-xs text-gray-500">Page {page} · {total} publication(s)</span>
-          <button className="btn-secondary" disabled={page * limit >= total} onClick={() => setPage(p => p + 1)}>Suivant →</button>
+        <div className="mt-6 flex flex-col gap-3 border-t border-[#ECECF1] pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <button
+            className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            ← Précédent
+          </button>
+
+          <span className="text-sm text-[#6B7280]">
+            Page {page} · {total} publication(s)
+          </span>
+
+          <button
+            className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={page * limit >= total}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Suivant →
+          </button>
         </div>
       )}
     </div>
