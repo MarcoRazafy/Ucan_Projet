@@ -1083,3 +1083,9 @@ tbody tr:hover td { background: var(--gray-50); }
 
 /* ===================== TABLE WRAP ===================== */
 .table-wrap { overflow-x: auto; }
+
+
+#BGI {
+  background: url('assets/User/dashboard/card/image1.png') no-repeat center center;
+  background-size: cover;
+}

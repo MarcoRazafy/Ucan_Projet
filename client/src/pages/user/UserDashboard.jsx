@@ -1,236 +1,533 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import { userApi } from '../../services/api';
-import { fmtDate, catLabel, catBadgeClass, timeAgo } from '../../utils/helpers';
+import { useEffect, useMemo, useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faBookOpen,
+  faBriefcase,
+  faVideo,
+  faArrowRight,
+  faChevronRight,
+  faCalendarDays,
+  faCalendarCheck,
+  faCircle,
+} from '@fortawesome/free-solid-svg-icons';
 import Spinner from '../../components/Spinner';
+import EmptyState from '../../components/EmptyState';
+import { userApi } from '../../services/api';
+import { fmtDate } from '../../utils/helpers';
 
-function FeatureCard({ icon, title, desc, cta, to, bg }) {
+const quickCards = [
+  {
+    id: 1,
+    title: 'Guides\nImmigration',
+    description: 'Accédez à tous les guides complets',
+    buttonText: 'Consulter',
+    icon: faBookOpen,
+    to: '/user/publications?category=IMMIGRATION'
+  },
+  {
+    id: 2,
+    title: "Opportunités\nd’Emploi",
+    description: 'Consultez les dernières offres publiées',
+    buttonText: 'Voir les Jobs',
+    icon: faBriefcase,
+    to: '/user/publications?category=JOB'
+    ,
+  },
+  {
+    id: 3,
+    title: 'Webinaires\nà venir',
+    description: 'Prochains événements',
+    buttonText: "S’inscrire",
+    icon: faVideo,
+    to: '/user/webinaire'
+  },
+];
+
+function DashboardHeader({ user }) {
   return (
-    <div className="card p-5 relative overflow-hidden hover:shadow-md transition-all cursor-pointer group">
-      <div className={`absolute bottom-0 right-0 w-24 h-20 ${bg} rounded-tl-full opacity-40`} />
-      <div className="flex items-start justify-between mb-3">
-        <div className="w-10 h-10 bg-[#FDECEA] rounded-xl flex items-center justify-center text-lg">
-          {icon}
-        </div>
-        <div className="w-6 h-6 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 text-xs group-hover:bg-[#C0392B] group-hover:text-white transition-colors">
-          ›
-        </div>
-      </div>
-      <h3 className="font-bold text-gray-900 text-sm mb-1">{title}</h3>
-      <p className="text-xs text-gray-500 mb-4 leading-relaxed">{desc}</p>
-      <Link to={to} className="btn-primary text-xs px-4 py-1.5">{cta} →</Link>
-    </div>
+    <section className="space-y-2">
+      <h1 className="text-[2.1rem] font-bold tracking-[-0.02em] text-[#1F1F28] md:text-[2.4rem]">
+        Bienvenue, {user?.name || 'Utilisateur'} !
+      </h1>
+
+      <p className="text-[1.25rem] text-[#1F1F28] md:text-[1.35rem]">
+        Votre objectif :{' '}
+        <span className="font-bold text-[#E71C24]">
+          {user?.goal || 'Immigration au Canada 🇨🇦'}
+        </span>
+      </p>
+    </section>
   );
 }
 
-export default function UserDashboard() {
-  const { user } = useAuth();
-  const [pubs, setPubs] = useState([]);
-  const [notifs, setNotifs] = useState([]);
-  const [unread, setUnread] = useState(0);
-  const [settings, setSettings] = useState(null);
+function QuickAccessCards() {
+  return (
+    <section className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+      {quickCards.map((card) => (
+        <article
+          key={card.id}
+          className="rounded-[24px] border border-[#ECECF1] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.05)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(0,0,0,0.09)] w-full min-h-[250px]"
+          style={{
+            backgroundImage: "url('/public/image1.png')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center', 
+          }}
+        >
+          <div className="flex h-full flex-col justify-between">
+            <div>
+              <div className="mb-4 flex items-start justify-between gap-4">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FDEDEE] text-[#E71C24] shadow-sm">
+                  <FontAwesomeIcon icon={card.icon} className="text-3xl" />
+                </div>
+                <h3 className="whitespace-pre-line text-[1.3rem] leading-[1.15] font-bold text-[#1F1F28]">
+                  {card.title}
+                </h3>
+
+                <button className="flex h-9 w-9 items-center justify-center rounded-full text-[#E71C24] transition hover:bg-[#FFF1F2]">
+                  <FontAwesomeIcon icon={faChevronRight} className="text-base" />
+                </button>
+              </div>
+
+              <p className="max-w-[250px] text-[1rem] leading-snug text-[#4B5563] ">
+                {card.description}
+              </p>
+            </div>
+
+            <div className="mb-5">
+              <a
+                href={card.to}
+                className="inline-flex h-[45px] w-[190px] items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-ucan-red-dark to-[#FF2430] px-5 text-[.8rem] font-semibold text-white shadow-[0_8px_20px_rgba(231,28,36,0.24)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_12px_24px_rgba(231,28,36,0.3)]"
+              >
+                <span>{card.buttonText}</span>
+                <FontAwesomeIcon icon={faArrowRight} className="text-1rem" />
+              </a>
+            </div>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function PublicationCard({ publication }) {
+  return (
+    <article className="overflow-hidden rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(0,0,0,0.1)]"
+    
+    >
+      <div className="relative h-[160px] w-full overflow-hidden rounded-t-[24px]">
+        {publication.image_url ? (
+          <img
+            src={publication.image_url}
+            alt={publication.title}
+            className="h-full w-full object-cover transition duration-500 hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-[#FDEDEE] text-[#E71C24] text-lg font-semibold">
+            UCAN
+          </div>
+        )}
+
+        {/* Badge affichant la catégorie */}
+        <span className="absolute top-4 left-4 inline-flex items-center rounded-full bg-[#E71C24] px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm">
+          {publication.category}
+        </span>
+      </div>
+
+      <div className="space-y-4 p-5" style={{
+      backgroundImage: "url('/public/image1.png')",
+      backgroundSize: 'cover',
+      backgroundPosition: 'center', 
+    }}>
+        <div>
+          <h3 className="line-clamp-2 text-[1.25rem] leading-tight font-bold text-[#1F1F28] md:text-[1.45rem]">
+            {publication.title}
+          </h3>
+        </div>
+
+        {publication.category === 'JOB' && publication.salary && (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[1.05rem] font-medium text-green-600">
+              {publication.salary}
+            </p>
+          </div>
+        )}
+
+        <div className="text-sm text-[#6B7280]">
+          {fmtDate(publication.created_at)}
+        </div>
+
+        <a
+          href={`/user/publications/${publication.id}`}
+          className="inline-flex h-[44px] w-[160px] items-center justify-center rounded-2xl border border-[#E71C24] px-5 text-sm font-semibold text-[#E71C24] transition hover:bg-[#E71C24] hover:text-white"
+        >
+          Voir plus
+        </a>
+      </div>
+    </article>
+  );
+}
+
+function WebinarCard({ webinarLink }) {
+  return (
+    <article className="rounded-[24px] bg-[#B5121B] p-0 shadow-[0_10px_26px_rgba(183,18,27,0.24)] w-full min-h-[290px]"
+    style={
+      {
+        backgroundImage: "url('/public/image3.jpg')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center', 
+      }
+    }
+    >
+      <div className="h-full w-full rounded-[24px] bg-[linear-gradient(180deg,rgba(231,28,36,0.78),rgba(120,10,17,0.92))] p-5 text-white">
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <span className="inline-flex items-center rounded-full bg-white/12 px-3.5 py-1.5 text-sm font-semibold backdrop-blur-sm">
+            Webinaire
+          </span>
+
+          <span className="inline-flex items-center rounded-full bg-black/25 px-3 py-1.5 text-sm font-semibold backdrop-blur-sm">
+            <FontAwesomeIcon icon={faCircle} className="mr-2 text-[8px] text-red-300" />
+            LIVE
+          </span>
+        </div>
+
+        <div className="flex min-h-[210px] flex-col justify-between">
+          <div className="space-y-4">
+            <h3 className="text-[1.9rem] leading-tight font-bold">
+              Étudier au Canada
+            </h3>
+
+            <div className="flex items-center gap-3 text-base text-white/90">
+              <FontAwesomeIcon icon={faCalendarDays} className="text-sm" />
+              <span>Prochain événement UCAN</span>
+            </div>
+          </div>
+
+          <a
+            href={webinarLink || '#'}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-[50px] w-[180px] items-center justify-center gap-3 rounded-2xl bg-white px-5 text-base font-bold text-[#E71C24] transition hover:scale-[1.02] hover:bg-[#FFF5F5]"
+          >
+            S’inscrire
+            <FontAwesomeIcon icon={faArrowRight} />
+          </a>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ContentCards({ publications, webinarLink }) {
+  return (
+    <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      {publications.map((publication) => (
+        <PublicationCard key={publication.id} publication={publication} />
+      ))}
+
+      <WebinarCard webinarLink={webinarLink} />
+    </section>
+  );
+}
+
+function ConsultationCard({ consultationLink }) {
+  return (
+    <aside className="w-full rounded-[24px] border border-[#ECECF1] bg-white p-0 shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
+      <div className="px-6 pt-6">
+        {/* Header */}
+        <div className="flex items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl  text-[#E71C24]">
+            <FontAwesomeIcon icon={faCalendarCheck} className="text-xl" />
+          </div>
+
+          <h3 className="text-[1.2rem] font-bold leading-tight text-[#1F1F28]">
+            Prochaine Consultation
+          </h3>
+        </div>
+
+        <div className="mt-5 h-px w-full bg-[#ECECF1]" />
+      </div>
+
+      {/* Content */}
+      <div className="px-6 pb-6 pt-5">
+        <div className="flex flex-col gap-5">
+          {/* Date + badge */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-3 text-[#1F1F28]">
+              <FontAwesomeIcon icon={faCalendarDays} className="text-[#E71C24] text-lg" />
+              <span className="text-[1.15rem] font-semibold">
+                Vendredi 22 Avril 2025
+              </span>
+            </div>
+
+            <span className="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-700">
+              Confirmée
+            </span>
+          </div>
+
+          {/* Time */}
+          <div className="text-[1rem] font-semibold text-[#1F1F28]">
+            15h00 - 16h00 (Zoom)
+          </div>
+
+          {/* CTA + Image */}
+          <div className="flex flex-col items-center">
+            <div className="flex h-[120px] w-[150px] items-end justify-end">
+              <img
+                src="/public/image2.png"
+                alt="Illustration consultation"
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <a
+              href={consultationLink || '#'}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-[50px] w-[200px] items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[#C9151C] to-[#FF2430] px-6 text-[.8rem] font-semibold text-white shadow-[0_10px_22px_rgba(231,28,36,0.22)] transition-all duration-300 hover:scale-[1.02]"
+            >
+              Voir détails
+            </a>
+
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+
+function OpportunitiesTable({ rows, loading }) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 3;
+
+  // Calculer les lignes à afficher
+  const totalPages = Math.ceil(rows.length / rowsPerPage);
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const currentRows = rows.slice(startIndex, startIndex + rowsPerPage);
+
+  return (
+    <section className="overflow-hidden rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)] w-full">
+      <div className="px-6 py-5">
+        <h2 className="text-[1.8rem] font-bold leading-tight text-[#1F1F28]">
+          Opportunités Récentes
+        </h2>
+      </div>
+
+      {loading ? (
+        <div className="px-6 py-10">
+          <Spinner color="black" size="md" />
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="px-6 py-10">
+          <EmptyState
+            icon="📄"
+            title="Aucune opportunité"
+            sub="Aucune publication JOB ou ETUDE récente"
+          />
+        </div>
+      ) : (
+        <>
+          <div className="overflow-x-auto w-full">
+            <table className="min-w-full">
+              <thead className="bg-[#FAFAFB]">
+                <tr className="border-y border-[#ECECF1]">
+                  <th className="px-8 py-4 text-left text-[0.95rem] font-semibold text-[#1F1F28]">
+                    Poste
+                  </th>
+                  <th className="px-8 py-4 text-left text-[0.95rem] font-semibold text-[#1F1F28]">
+                    Type
+                  </th>
+                  <th className="px-8 py-4 text-left text-[0.95rem] font-semibold text-[#1F1F28]">
+                    Date de publication
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-[#F1F1F4]">
+                {currentRows.map((item) => (
+                  <tr key={item.id} className="hover:bg-[#FCFCFD] transition">
+                    <td className="px-8 py-5">
+                      <div className="flex items-center gap-3">
+                        <span className="text-[1rem] font-semibold text-[#1F1F28]">
+                          {item.title}
+                        </span>
+                        {item.isUnread && (
+                          <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700">
+                            Nouveau
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="px-8 py-5">
+                      <span
+                        className={`inline-flex rounded-xl px-3 py-1.5 text-sm font-semibold ${
+                          item.category === 'JOB'
+                            ? 'bg-[#FFF3DB] text-[#B7791F]'
+                            : 'bg-[#DBEAFE] text-[#2563EB]'
+                        }`}
+                      >
+                        {item.category === 'JOB' ? 'Job' : 'Étude'}
+                      </span>
+                    </td>
+
+                    <td className="px-8 py-5 text-[1rem] text-[#374151]">
+                      {fmtDate(item.created_at)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          <div className="flex items-center justify-between px-6 py-4">
+            <button
+              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+              disabled={currentPage === 1}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold ${
+                currentPage === 1
+                  ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                  : 'bg-[#E71C24] text-white hover:bg-[#BF1F25]'
+              }`}
+            >
+              Précédent
+            </button>
+
+            <span className="text-sm font-medium text-[#6B7280]">
+              Page {currentPage} sur {totalPages}
+            </span>
+
+            <button
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+              }
+              disabled={currentPage === totalPages}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold ${
+                currentPage === totalPages
+                  ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                  : 'bg-[#E71C24] text-white hover:bg-[#BF1F25]'
+              }`}
+            >
+              Suivant
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function UserDashboardPage() {
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null);
+  const [settings, setSettings] = useState(null);
+  const [publications, setPublications] = useState([]);
+  const [notifications, setNotifications] = useState([]);
 
   useEffect(() => {
     async function load() {
-      const [r1, r2, r3, r4] = await Promise.all([
-        userApi.getPublications(new URLSearchParams({ page: 1, limit: 3 })),
-        userApi.getNotifications(new URLSearchParams({ page: 1, limit: 4 })),
-        userApi.getUnreadCount(),
-        userApi.getSettings(),
+      setLoading(true);
+
+      const [meR, pubsR, settingsR, notifR] = await Promise.all([
+        userApi.getMe?.(),
+        userApi.getPublications?.(new URLSearchParams({ page: 1, limit: 20 })),
+        userApi.getSettings?.(),
+        userApi.getNotifications?.(new URLSearchParams({ page: 1, limit: 50 })),
       ]);
-      if (r1.ok) setPubs(r1.data.publications || []);
-      if (r2.ok) setNotifs(r2.data.notifications || []);
-      if (r3.ok) setUnread(r3.data.unread_count || 0);
-      if (r4.ok) setSettings(r4.data);
+
+      if (meR?.ok) setUser(meR.data);
+      if (settingsR?.ok) setSettings(settingsR.data);
+
+      if (pubsR?.ok) {
+        const rawPubs = pubsR.data?.publications || pubsR.data || [];
+        setPublications(rawPubs);
+      }
+
+      if (notifR?.ok) {
+        const rawNotifs = notifR.data?.notifications || notifR.data || [];
+        setNotifications(rawNotifs);
+      }
+
       setLoading(false);
     }
+
     load();
   }, []);
 
-  const name = user?.name?.split(' ')[0] || 'Utilisateur';
-  const isActive = user?.status === 'ACTIVE';
-  const isPending = user?.status === 'PENDING';
+  const unreadPublicationIds = useMemo(() => {
+    return new Set(
+      notifications
+        .filter(
+          (n) =>
+            n.type === 'NEW_PUBLICATION' &&
+            n.publication_id &&
+            (n.is_read === false || n.read === false || n.notification_status?.is_read === false)
+        )
+        .map((n) => n.publication_id)
+    );
+  }, [notifications]);
+
+  const publishedPublications = useMemo(() => {
+    return [...publications]
+      .filter((p) => p.is_published !== false)
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .map((p) => ({
+        ...p,
+        isUnread: unreadPublicationIds.has(p.id),
+      }));
+  }, [publications, unreadPublicationIds]);
+
+  const recentContentPublications = useMemo(() => {
+    return publishedPublications.slice(0, 2);
+  }, [publishedPublications]);
+
+  const recentOpportunities = useMemo(() => {
+    return publishedPublications
+      .filter((p) => p.category === 'JOB' || p.category === 'ETUDE')
+      .slice(0, 6);
+  }, [publishedPublications]);
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <div className="page-header">
-        <h1 className="page-title">Bienvenue, {name} ! 👋</h1>
-        <p className="page-sub">
-          Votre objectif : <span className="font-semibold text-[#C0392B]">Immigration au Canada 🍁</span>
-        </p>
-      </div>
+    <div className="min-h-screen bg-[#F8F8FA] px-6 py-8 md:px-8 lg:px-10">
+      <div className="mx-auto max-w-[1500px] space-y-8">
+        <DashboardHeader user={user} />
 
-      {isPending && (
-        <div className="alert-warn">
-          ⏳ Votre compte est en attente de validation par un administrateur.
-        </div>
-      )}
+        <QuickAccessCards />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <FeatureCard
-          icon="📋"
-          title="Guides Immigration"
-          desc="Accédez à tous les guides complets"
-          cta="Consulter"
-          to="/publications"
-          bg="bg-[#FDECEA]"
-        />
-        <FeatureCard
-          icon="💼"
-          title="Opportunités d'Emploi"
-          desc="+150 offres disponibles"
-          cta="Voir les Jobs"
-          to="/publications"
-          bg="bg-blue-50"
-        />
-        <FeatureCard
-          icon="📹"
-          title="Webinaires à venir"
-          desc="Prochains événements en ligne"
-          cta="S'inscrire"
-          to={settings?.webinar_link ? '#' : '/messages'}
-          bg="bg-green-50"
-        />
-      </div>
+        <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
+          <div className="space-y-8 xl:col-span-9">
+            <section>
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="text-[1.9rem] font-bold leading-tight text-[#1F1F28]">
+                  Derniers Contenus
+                </h2>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 space-y-5">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold text-gray-900">Derniers Contenus</h2>
-            </div>
-            {loading ? (
-              <div className="flex justify-center py-8"><Spinner color="red" /></div>
-            ) : pubs.length === 0 ? (
-              <div className="card p-8 text-center">
-                <p className="text-4xl mb-2">📭</p>
-                <p className="text-sm text-gray-500">
-                  {isActive ? 'Aucune publication disponible' : 'Activez votre compte pour accéder aux contenus'}
-                </p>
+                <a
+                  href="/user/publications"
+                  className="inline-flex items-center gap-3 text-[1rem] font-semibold text-[#E71C24] transition hover:text-[#BF1F25]"
+                >
+                  Voir toutes les offres
+                  <FontAwesomeIcon icon={faArrowRight} />
+                </a>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {pubs.map((p, i) => (
-                  <div key={p.id} className="card group cursor-pointer hover:shadow-md transition-all">
-                    <div className={`h-28 relative flex items-end p-3 ${i === 2 ? 'bg-gradient-to-br from-gray-900 to-[#C0392B]' : i === 1 ? 'bg-gradient-to-br from-slate-700 to-blue-900' : 'bg-gradient-to-br from-[#C0392B] to-[#96281B]'}`}>
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full text-white ${i === 2 ? 'bg-black/60' : 'bg-[#C0392B]/80'}`}>
-                        {catLabel(p.category)}
-                      </span>
-                    </div>
-                    <div className="p-3">
-                      <h4 className="text-xs font-bold text-gray-900 mb-2 line-clamp-2">{p.title}</h4>
-                      <Link to="/publications" className="text-[10px] font-semibold text-[#C0392B] hover:underline">
-                        Lire →
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
 
-        <div className="space-y-4">
-          {settings && (
-            <div className="card overflow-hidden">
-              <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-2">
-                <span>📅</span>
-                <span className="text-sm font-bold text-gray-900">Prochaine Consultation</span>
-              </div>
-              <div className="p-4">
-                {settings.consultation_link ? (
-                  <>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-bold text-gray-800">Lien disponible</span>
-                      <span className="badge-active">Confirmée</span>
-                    </div>
-                    <p className="text-xs text-gray-500 mb-3">Accédez à votre consultation</p>
-                    <a
-                      href={settings.consultation_link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-primary text-xs px-3 py-1.5 w-full justify-center"
-                    >
-                      Voir détails
-                    </a>
-                  </>
-                ) : (
-                  <p className="text-xs text-gray-500">Aucune consultation planifiée</p>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="card overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span>📈</span>
-                <span className="text-sm font-bold text-gray-900">Mes Progrès</span>
-              </div>
-            </div>
-            <div className="p-4">
-              <p className="text-xs text-gray-600 mb-1">
-                Profil complété à <span className="font-bold text-green-600">{user?.country ? '80%' : '60%'}</span>
-              </p>
-              <div className="h-2 bg-gray-200 rounded-full overflow-hidden mb-3">
-                <div
-                  className="h-full bg-[#C0392B] rounded-full transition-all"
-                  style={{ width: user?.country ? '80%' : '60%' }}
+              {loading ? (
+                <div className="py-10">
+                  <Spinner color="black" size="md" />
+                </div>
+              ) : (
+                <ContentCards
+                  publications={recentContentPublications}
+                  webinarLink={settings?.webinar_link}
                 />
-              </div>
-              {[
-                { label: 'Informations personnelles', done: !!user?.name },
-                { label: 'Pays renseigné', done: !!user?.country },
-                { label: 'Compte activé', done: isActive },
-              ].map(item => (
-                <div key={item.label} className="flex items-center gap-2 py-1">
-                  <span className={`text-sm ${item.done ? 'text-green-500' : 'text-gray-300'}`}>
-                    {item.done ? '✓' : '○'}
-                  </span>
-                  <span className={`text-xs ${item.done ? 'text-gray-700' : 'text-gray-400'}`}>{item.label}</span>
-                </div>
-              ))}
-            </div>
+              )}
+            </section>
+
+            <OpportunitiesTable rows={recentOpportunities} loading={loading} />
           </div>
 
-          {notifs.length > 0 && (
-            <div className="card overflow-hidden">
-              <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span>🔔</span>
-                  <span className="text-sm font-bold text-gray-900">Notifications</span>
-                </div>
-                {unread > 0 && <span className="badge-active">{unread}</span>}
-              </div>
-              <div className="divide-y divide-gray-50">
-                {notifs.slice(0, 3).map(n => (
-                  <div key={n.id} className={`px-4 py-3 ${!n.is_read ? 'bg-red-50/40' : ''}`}>
-                    <p className="text-xs font-semibold text-gray-800 mb-0.5">{n.title}</p>
-                    <p className="text-[11px] text-gray-500">{timeAgo(n.created_at)}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="px-4 py-2 border-t border-gray-100">
-                <Link to="/notifications" className="text-xs font-semibold text-[#C0392B] hover:underline">
-                  Voir toutes →
-                </Link>
-              </div>
-            </div>
-          )}
-
-          <div className="card p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-[#FDECEA] rounded-lg flex items-center justify-center text-[#C0392B]">👤</div>
-              <div className="flex-1">
-                <p className="text-xs font-bold text-gray-900">{user?.name}</p>
-                <p className="text-[11px] text-gray-500">{user?.email}</p>
-              </div>
-              <span className={`badge-${user?.status?.toLowerCase() || 'pending'}`}>
-                {user?.status === 'ACTIVE' ? 'Actif' : user?.status === 'PENDING' ? 'En attente' : user?.status}
-              </span>
-            </div>
+          <div className="xl:col-span-3">
+            <ConsultationCard consultationLink={settings?.consultation_link} />
           </div>
         </div>
       </div>
