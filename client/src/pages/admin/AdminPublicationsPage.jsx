@@ -26,7 +26,7 @@ const CATS = ['IMMIGRATION', 'JOB', 'ETUDE'];
 
 const EMPTY_FORM = {
   title: '',
-  body: '',
+  content: '',
   category: 'IMMIGRATION',
   is_published: true,
   webinar_link: '',
@@ -116,7 +116,7 @@ export default function AdminPublicationsPage() {
     setEditId(p.id);
     setForm({
       title: p.title || '',
-      body: p.body || p.content || '',
+      content: p.content || '',
       category: p.category || 'IMMIGRATION',
       is_published: !!p.is_published,
       webinar_link: p.webinar_link || '',
@@ -181,7 +181,7 @@ export default function AdminPublicationsPage() {
   if (selected) {
     return (
       <div className="min-h-screen bg-[#F8F8FA] p-4 md:p-6 lg:p-8">
-        <div className="max-w-4xl mx-auto space-y-5">
+        <div className="mx-auto max-w-4xl space-y-5">
           {err && (
             <Alert type="error" onClose={() => setErr('')}>
               {err}
@@ -239,7 +239,7 @@ export default function AdminPublicationsPage() {
             )}
 
             <p className="whitespace-pre-wrap text-sm leading-7 text-[#4B5563]">
-              {selected.body || selected.content || ''}
+              {selected.content || ''}
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3 border-t border-[#F1F1F4] pt-5">
@@ -291,7 +291,7 @@ export default function AdminPublicationsPage() {
 
   return (
     <div className="min-h-screen bg-[#F8F8FA] p-4 md:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto space-y-8">
+      <div className="mx-auto max-w-7xl space-y-8">
         <div className="rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm md:px-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -393,8 +393,8 @@ export default function AdminPublicationsPage() {
                   Contenu
                 </label>
                 <textarea
-                  value={form.body}
-                  onChange={set('body')}
+                  value={form.content}
+                  onChange={set('content')}
                   required
                   placeholder="Contenu de la publication..."
                   rows={6}
@@ -594,8 +594,8 @@ export default function AdminPublicationsPage() {
                       </h4>
 
                       <p className="max-w-3xl text-sm leading-6 text-[#6B7280]">
-                        {(p.body || p.content || '').slice(0, 220)}
-                        {(p.body || p.content || '').length > 220 ? '...' : ''}
+                        {(p.content || '').slice(0, 220)}
+                        {(p.content || '').length > 220 ? '...' : ''}
                       </p>
                     </div>
                   </div>
