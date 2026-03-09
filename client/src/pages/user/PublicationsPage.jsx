@@ -23,7 +23,7 @@ const CATS = [
 function PublicationCard({ publication }) {
   const [expanded, setExpanded] = useState(false);
 
-  const text = publication.content || publication.body || '';
+  const text = publication.body || publication.content || '';
   const shouldClamp = text.length > 420;
 
   return (
