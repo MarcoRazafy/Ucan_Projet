@@ -109,11 +109,7 @@ function PublicationCard({ publication }) {
 
         {/* Fallback si pas d'image */}
         {!publication.image_url && (
-          <div className="mt-2 flex h-[180px] w-full items-center justify-center rounded-[20px] border border-dashed border-[#E5E7EB] bg-[#FAFAFB] text-[#9CA3AF]">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <FontAwesomeIcon icon={faImage} />
-              <span>Aucune image</span>
-            </div>
+          <div>
           </div>
         )}
       </div>
