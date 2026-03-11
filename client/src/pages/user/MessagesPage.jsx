@@ -1,9 +1,18 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { userApi } from '../../services/api';
 import { fmtDateTime } from '../../utils/helpers';
 import { useAuth } from '../../contexts/AuthContext';
 import Alert from '../../components/Alert';
 import Spinner from '../../components/Spinner';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faPaperPlane,
+  faUser,
+  faCircle,
+  faCheck,
+  faCheckDouble,
+  faEnvelope,
+} from '@fortawesome/free-solid-svg-icons';
 
 export default function MessagesPage() {
   const { user } = useAuth();
@@ -14,14 +23,22 @@ export default function MessagesPage() {
   const [error, setError] = useState('');
   const bottomRef = useRef(null);
 
-  async function loadMessages() {
+  const loadMessages = useCallback(async () => {
     const r = await userApi.getMessages();
-    if (r.ok) { setMessages(r.data.messages || []); setError(''); }
-    else setError(r.data?.error || 'Impossible de charger la conversation');
-    setLoading(false);
-  }
 
-  useEffect(() => { loadMessages(); }, []);
+    if (r.ok) {
+      setMessages(r.data.messages || []);
+      setError('');
+    } else {
+      setError(r.data?.error || 'Impossible de charger la conversation');
+    }
+
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    loadMessages();
+  }, [loadMessages]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -30,77 +47,239 @@ export default function MessagesPage() {
   async function send(e) {
     e.preventDefault();
     if (!text.trim()) return;
+
     setSending(true);
     const r = await userApi.sendMessage({ content: text.trim() });
-    if (r.ok) { setText(''); loadMessages(); }
-    else setError(r.data?.error || 'Erreur lors de l\'envoi');
+
+    if (r.ok) {
+      setText('');
+      await loadMessages();
+    } else {
+      setError(r.data?.error || "Erreur lors de l'envoi");
+    }
+
     setSending(false);
   }
 
+  function isUserMessage(m) {
+    return (
+      m.sender_role === 'user' ||
+      m.sender_type === 'USER' ||
+      m.sender_type === 'user'
+    );
+  }
+
+  function isReadByUser(m) {
+    return Boolean(
+      m.is_read_by_user ??
+        m.isReadByUser ??
+        m.read_by_user ??
+        m.readByUser ??
+        false
+    );
+  }
+
+  function isReadByAdmin(m) {
+    return Boolean(
+      m.is_read_by_admin ??
+        m.isReadByAdmin ??
+        m.read_by_admin ??
+        m.readByAdmin ??
+        false
+    );
+  }
+
+  function renderReadStatus(m) {
+    const mine = isUserMessage(m);
+
+    if (!mine) return null;
+
+    const read = isReadByAdmin(m);
+
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px]">
+        <FontAwesomeIcon
+          icon={read ? faCheckDouble : faCheck}
+          className={read ? 'text-green-200' : 'text-white/70'}
+        />
+        <span className={read ? 'text-green-100' : 'text-white/70'}>
+          {read ? 'Lu' : 'Envoyé'}
+        </span>
+      </span>
+    );
+  }
+
   return (
-    <div className="max-w-3xl mx-auto flex flex-col" style={{ height: 'calc(100vh - 120px)' }}>
-      <div className="page-header flex-shrink-0">
-        <h1 className="page-title">Messagerie</h1>
-        <p className="page-sub">Échangez directement avec notre équipe</p>
-      </div>
+    <div className="min-h-screen bg-[#F8F8FA] p-4 md:p-6">
+      <div className="mx-auto flex max-w-5xl flex-col">
+        <div className="mb-6 rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold text-[#1F1F28]">
+                Messagerie
+              </h1>
+              <p className="mt-2 text-sm md:text-base text-[#6B7280]">
+                Échangez directement avec l’équipe UCAN.
+              </p>
+            </div>
 
-      {error && <Alert type="error" className="flex-shrink-0">{error}</Alert>}
-
-      <div className="card flex flex-col flex-1 min-h-0">
-        <div className="flex items-center gap-3 px-5 py-3 border-b border-gray-100 flex-shrink-0">
-          <div className="w-8 h-8 rounded-full bg-[#C0392B] flex items-center justify-center text-white text-xs font-bold">U</div>
-          <div>
-            <div className="text-sm font-semibold text-gray-900">Support UCAN</div>
-            <div className="text-xs text-green-600 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-              En ligne
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50">
+              <FontAwesomeIcon icon={faEnvelope} className="text-xl text-[#E71C24]" />
             </div>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3 min-h-0">
-          {loading ? (
-            <div className="flex justify-center py-8"><Spinner color="red" size="md" /></div>
-          ) : messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center py-12">
-              <div className="text-4xl mb-3">💬</div>
-              <div className="text-sm font-medium text-gray-700 mb-1">Démarrez la conversation</div>
-              <div className="text-xs text-gray-400">Notre équipe vous répondra dans les plus brefs délais</div>
+        {error && (
+          <div className="mb-4">
+            <Alert type="error" onClose={() => setError('')}>
+              {error}
+            </Alert>
+          </div>
+        )}
+
+        <div
+          className="overflow-hidden rounded-3xl border border-[#ECECF1] bg-white shadow-sm"
+          style={{ height: 'calc(100vh - 240px)' }}
+        >
+          <div className="flex items-center gap-3 border-b border-[#ECECF1] px-5 py-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E71C24] text-sm font-bold text-white">
+              U
             </div>
-          ) : (
-            messages.map(m => {
-              const isUser = m.sender_role === 'user';
-              return (
-                <div key={m.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-xs lg:max-w-md px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
-                    isUser
-                      ? 'bg-[#C0392B] text-white rounded-br-sm'
-                      : 'bg-gray-100 text-gray-800 rounded-bl-sm'
-                  }`}>
-                    <p>{m.content}</p>
-                    <p className={`text-[10px] mt-1 ${isUser ? 'text-white/70' : 'text-gray-400'}`}>
-                      {fmtDateTime(m.created_at)}
-                    </p>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h2 className="truncate text-sm font-semibold text-[#1F1F28]">
+                  Support UCAN
+                </h2>
+                <FontAwesomeIcon
+                  icon={faCircle}
+                  className="text-[8px] text-green-500"
+                />
+              </div>
+
+              <p className="mt-1 text-xs text-[#6B7280]">
+                Assistance et accompagnement
+              </p>
+            </div>
+          </div>
+
+          <div className="flex h-[calc(100%-73px)] flex-col">
+            <div className="flex-1 overflow-y-auto bg-[#F8F8FA] px-4 py-5 md:px-6">
+              {loading ? (
+                <div className="flex justify-center py-10">
+                  <Spinner color="black" size="md" />
+                </div>
+              ) : messages.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center text-center">
+                  <div className="mb-3 text-4xl">💬</div>
+                  <div className="mb-1 text-sm font-medium text-[#374151]">
+                    Démarrez la conversation
+                  </div>
+                  <div className="text-xs text-[#9CA3AF]">
+                    Notre équipe vous répondra dans les plus brefs délais
                   </div>
                 </div>
-              );
-            })
-          )}
-          <div ref={bottomRef} />
-        </div>
+              ) : (
+                <div className="space-y-3">
+                  {messages.map((m) => {
+                    const mine = isUserMessage(m);
 
-        <form onSubmit={send} className="flex gap-2 px-4 py-3 border-t border-gray-100 flex-shrink-0">
-          <input
-            value={text}
-            onChange={e => setText(e.target.value)}
-            placeholder="Écrivez votre message..."
-            className="input-field flex-1"
-            disabled={sending}
-          />
-          <button type="submit" className="btn-primary flex-shrink-0" disabled={sending || !text.trim()}>
-            {sending ? <Spinner size="sm" /> : 'Envoyer'}
-          </button>
-        </form>
+                    return (
+                      <div
+                        key={m.id}
+                        className={`flex items-end gap-2 ${
+                          mine ? 'justify-end' : 'justify-start'
+                        }`}
+                      >
+                        {!mine && (
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#E71C24] shadow-sm">
+                            <FontAwesomeIcon icon={faUser} className="text-xs" />
+                          </div>
+                        )}
+
+                        <div
+                          className={`flex max-w-[82%] flex-col md:max-w-[70%] ${
+                            mine ? 'items-end' : 'items-start'
+                          }`}
+                        >
+                          <div
+                            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
+                              mine
+                                ? 'rounded-br-md bg-[#E71C24] text-white'
+                                : 'rounded-bl-md border border-[#ECECF1] bg-white text-[#1F1F28]'
+                            }`}
+                          >
+                            <p className="whitespace-pre-wrap break-words">
+                              {m.content}
+                            </p>
+                          </div>
+
+                          <div
+                            className={`mt-1 flex flex-wrap items-center gap-2 px-1 text-[11px] ${
+                              mine ? 'justify-end' : 'justify-start'
+                            }`}
+                          >
+                            <span className="text-[#9CA3AF]">
+                              {fmtDateTime(m.created_at || m.sent_at)}
+                            </span>
+
+                            {mine ? (
+                              renderReadStatus(m)
+                            ) : (
+                              <span className="text-[#9CA3AF]">
+                                {isReadByUser(m) ? 'Lu' : 'Reçu'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {mine && (
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-[#E71C24] shadow-sm">
+                            <FontAwesomeIcon icon={faUser} className="text-xs" />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <div ref={bottomRef} />
+                </div>
+              )}
+            </div>
+
+            <form
+              onSubmit={send}
+              className="border-t border-[#ECECF1] bg-white px-4 py-4 md:px-5"
+            >
+              <div className="flex items-end gap-3">
+                <div className="flex-1">
+                  <textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    placeholder="Écrivez votre message..."
+                    rows={1}
+                    className="min-h-[48px] w-full resize-none rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24] focus:bg-white"
+                    disabled={sending}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#E71C24] px-5 text-sm font-semibold text-white transition hover:bg-[#BF1F25] disabled:cursor-not-allowed disabled:opacity-60"
+                  disabled={sending || !text.trim()}
+                >
+                  {sending ? (
+                    <Spinner size="sm" />
+                  ) : (
+                    <>
+                      <FontAwesomeIcon icon={faPaperPlane} />
+                      Envoyer
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   );
