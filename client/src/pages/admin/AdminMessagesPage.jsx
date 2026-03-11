@@ -282,7 +282,8 @@ export default function AdminMessagesPage() {
                                     icon={isAdmin ? faUserTie : faUser}
                                     className={isAdmin ? 'text-white/80' : 'text-[#9CA3AF]'}
                                   />
-                                  <span>{isAdmin ? 'Admin' : 'Utilisateur'}</span>
+                                  
+                                  <span>{isAdmin ? 'Admin' : selected.user_name || 'Utilisateur'}</span>
                                 </div>
 
                                 <p className="whitespace-pre-wrap break-words">{m.content}</p>

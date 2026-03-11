@@ -46,7 +46,7 @@ const quickCards = [
 function DashboardHeader({ user }) {
   return (
     <section className="space-y-2">
-      <h1 className="text-[2.1rem] font-bold tracking-[-0.02em] text-[#1F1F28] md:text-[2.4rem]">
+      <h1 className="text-[2.1rem] font-bold tracking-[-0.02em] text-capitalize text-[#1F1F28] md:text-[2.4rem]">
         Bienvenue, {user?.name || 'Utilisateur'} !
       </h1>
 
