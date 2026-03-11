@@ -53,7 +53,7 @@ function DashboardHeader({ user }) {
       <p className="text-[1.25rem] text-[#1F1F28] md:text-[1.35rem]">
         Votre objectif :{' '}
         <span className="font-bold text-[#E71C24]">
-          {user?.goal || 'Immigration au Canada 🇨🇦'}
+          {user?.goal || 'Immigration au Canada'}
         </span>
       </p>
     </section>
@@ -429,7 +429,7 @@ export default function UserDashboardPage() {
       setLoading(true);
 
       const [meR, pubsR, settingsR, notifR] = await Promise.all([
-        userApi.getMe?.(),
+        userApi.me(),
         userApi.getPublications?.(new URLSearchParams({ page: 1, limit: 20 })),
         userApi.getSettings?.(),
         userApi.getNotifications?.(new URLSearchParams({ page: 1, limit: 50 })),
