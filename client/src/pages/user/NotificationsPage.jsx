@@ -185,7 +185,7 @@ export default function NotificationsPage() {
   }, [load]);
 
   async function markRead(id) {
-    const r = await userApi.markRead(id);
+    const r = await userApi.readNotification(id);
     if (r?.ok === false) return false;
 
     setNotifs((prev) =>
@@ -195,7 +195,7 @@ export default function NotificationsPage() {
   }
 
   async function markAll() {
-    const r = await userApi.markAllRead();
+    const r = await userApi.readAllNotifications();
     if (r?.ok === false) {
       setError(r.data?.error || 'Impossible de tout marquer comme lu');
       return;
