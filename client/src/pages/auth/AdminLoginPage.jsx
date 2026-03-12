@@ -10,7 +10,7 @@ import { faUser, faLock, faShield } from '@fortawesome/free-solid-svg-icons';
 export default function AdminLoginPage() {
   const { loginAdmin } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ admin_name: 'uadmin', password: 'ucan2026*' });
+  const [form, setForm] = useState({ admin_name: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -47,7 +47,7 @@ export default function AdminLoginPage() {
                 <FontAwesomeIcon icon={faUser} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none" />
                 <input
                   className="input-field pl-9"
-                  placeholder="uadmin"
+                  placeholder="Admin_name"
                   value={form.admin_name}
                   onChange={e => setForm(f => ({ ...f, admin_name: e.target.value }))}
                   required
