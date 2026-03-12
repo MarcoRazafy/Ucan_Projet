@@ -15,7 +15,8 @@ export function clearToken(type) {
 async function request(method, path, body, tokenType, isFormData = false) {
   const token = getToken(tokenType);
   const headers = {};
-  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (!isFormData) headers['Content-Type'] = 'application/json';
 
   const res = await fetch(BASE + path, {
@@ -30,9 +31,42 @@ async function request(method, path, body, tokenType, isFormData = false) {
 
 export const api = {
   get: (path, tokenType) => request('GET', path, null, tokenType),
-  post: (path, body, tokenType, isFormData) => request('POST', path, body, tokenType, isFormData),
-  patch: (path, body, tokenType, isFormData) => request('PATCH', path, body, tokenType, isFormData),
+  post: (path, body, tokenType, isFormData = false) =>
+    request('POST', path, body, tokenType, isFormData),
+  patch: (path, body, tokenType, isFormData = false) =>
+    request('PATCH', path, body, tokenType, isFormData),
   delete: (path, tokenType) => request('DELETE', path, null, tokenType),
-  getNotificationsUnreadCount: () => api.get('/user/notifications/unread-count'),
-  getMessagesUnreadCount: () => api.get('/user/messages/unread-count'),
+};
+
+export const userApi = {
+  getMessages: () => api.get('/user/conversation/messages', 'user'),
+  sendMessage: (body) => api.post('/user/conversation/messages', body, 'user'),
+  getMessagesUnreadCount: () => api.get('/user/conversation/messages/unread-count', 'user'),
+
+  getNotifications: (params = new URLSearchParams()) =>
+    api.get(`/user/notifications${params.toString() ? `?${params.toString()}` : ''}`, 'user'),
+  getNotificationsUnreadCount: () => api.get('/user/notifications/unread-count', 'user'),
+  readNotification: (id) => api.patch(`/user/notifications/${id}/read`, {}, 'user'),
+  readAllNotifications: () => api.patch('/user/notifications/read-all', {}, 'user'),
+
+  getAccount: () => api.get('/user/account', 'user'),
+  updateAccount: (body) => api.patch('/user/account', body, 'user'),
+};
+
+export const adminApi = {
+  getConversations: (params = new URLSearchParams()) =>
+    api.get(`/admin/conversations?${params.toString()}`, 'admin'),
+  getConvMessages: (id) => api.get(`/admin/conversations/${id}/messages`, 'admin'),
+  replyMessage: (id, body) => api.post(`/admin/conversations/${id}/messages`, body, 'admin'),
+
+  getPublications: (params = new URLSearchParams()) =>
+    api.get(`/admin/publications?${params.toString()}`, 'admin'),
+  createPublication: (body, isFormData = false) =>
+    api.post('/admin/publications', body, 'admin', isFormData),
+  updatePublication: (id, body, isFormData = false) =>
+    api.patch(`/admin/publications/${id}`, body, 'admin', isFormData),
+  deletePublication: (id) => api.delete(`/admin/publications/${id}`, 'admin'),
+
+  getSettings: () => api.get('/admin/settings', 'admin'),
+  updateSettings: (body) => api.patch('/admin/settings', body, 'admin'),
 };

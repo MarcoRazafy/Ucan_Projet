@@ -63,9 +63,16 @@ router.post('/:id/messages', ...guard, async (req, res) => {
     if (!conv.rows[0]) return res.status(404).json({ error: 'Conversation introuvable' });
 
     const msg = await pool.query(
-      `INSERT INTO message (conversation_id, sender_type, sender_admin_id, content, is_read_by_admin)
-       VALUES ($1, 'ADMIN', $2, $3, true)
-       RETURNING *`,
+      `INSERT INTO message (
+          conversation_id,
+          sender_type,
+          sender_admin_id,
+          content,
+          is_read_by_admin,
+          is_read_by_user
+      )
+      VALUES ($1, 'ADMIN', $2, $3, true, false)
+      RETURNING *`,
       [req.params.id, req.auth.id, content]
     );
 
