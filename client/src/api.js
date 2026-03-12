@@ -33,4 +33,6 @@ export const api = {
   post: (path, body, tokenType, isFormData) => request('POST', path, body, tokenType, isFormData),
   patch: (path, body, tokenType, isFormData) => request('PATCH', path, body, tokenType, isFormData),
   delete: (path, tokenType) => request('DELETE', path, null, tokenType),
+  getNotificationsUnreadCount: () => api.get('/user/notifications/unread-count'),
+  getMessagesUnreadCount: () => api.get('/user/messages/unread-count'),
 };

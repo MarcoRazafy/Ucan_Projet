@@ -8,16 +8,8 @@ export default function UcanLogo({ size = 'md' }) {
 
   return (
     <div className="flex items-center gap-2.5">
-      <div className={`${s.icon} bg-[#e71c24] rounded-lg flex items-center justify-center text-white font-black flex-shrink-0 shadow-sm`}>
-        U
-      </div>
-      <div className="flex flex-col leading-tight">
-        <span className={`${s.name} font-black text-gray-900 tracking-tight leading-none`}>
-          U<span className="text-[#e71c24]">can</span>
-        </span>
-        <span className={`${s.sub} font-semibold text-gray-400 uppercase tracking-widest`}>
-          Make it happen
-        </span>
+      <div className={`${s.icon} w-full flex items-center justify-center`}>
+        <img src="/public/logo3.png" alt="" />
       </div>
     </div>
   );

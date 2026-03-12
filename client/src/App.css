@@ -1084,8 +1084,40 @@ tbody tr:hover td { background: var(--gray-50); }
 /* ===================== TABLE WRAP ===================== */
 .table-wrap { overflow-x: auto; }
 
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.95rem 1rem;
+  border-radius: 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
 
-#BGI {
-  background: url('assets/User/dashboard/card/image1.png') no-repeat center center;
-  background-size: cover;
+.sidebar-item-active {
+  background: linear-gradient(135deg, #bf1f25 0%, #e71c24 55%, #ff2d35 100%);
+  color: white;
+  box-shadow: 0 10px 24px rgba(231, 28, 36, 0.22);
+}
+
+.sidebar-item-active svg {
+  color: white;
+}
+
+.sidebar-item-inactive {
+  color: #2f2f39;
+}
+
+.sidebar-item-inactive svg {
+  color: #2f2f39;
+}
+
+.sidebar-item-inactive:hover {
+  background: rgba(231, 28, 36, 0.06);
+  color: #e71c24;
+}
+
+.sidebar-item-inactive:hover svg {
+  color: #e71c24;
 }
