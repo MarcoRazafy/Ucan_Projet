@@ -100,9 +100,9 @@ export default function MessagesPage() {
       <span className="inline-flex items-center gap-1 text-[11px]">
         <FontAwesomeIcon
           icon={read ? faCheckDouble : faCheck}
-          className={read ? 'text-green-200' : 'text-white/70'}
+          className={read ? 'text-green-600' : 'text-white/70'}
         />
-        <span className={read ? 'text-green-100' : 'text-white/70'}>
+        <span className={read ? 'text-green-600' : 'text-[#9CA3AF]'}>
           {read ? 'Lu' : 'Envoyé'}
         </span>
       </span>
@@ -142,8 +142,8 @@ export default function MessagesPage() {
           style={{ height: 'calc(100vh - 240px)' }}
         >
           <div className="flex items-center gap-3 border-b border-[#ECECF1] px-5 py-4">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E71C24] text-sm font-bold text-white">
-              U
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-sm font-bold text-white">
+              <img src="/public/logo.png" alt="" />
             </div>
 
             <div className="min-w-0 flex-1">

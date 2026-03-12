@@ -32,7 +32,7 @@ function PublicationCard({ publication }) {
         {/* Header profil admin */}
         <div className="mb-4 flex items-start gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDEDEE] text-[#E71C24]">
-            <FontAwesomeIcon icon={faUserTie} className="text-lg" />
+            <img src="/public/logo.png" alt="" />
           </div>
 
           <div className="min-w-0 flex-1">

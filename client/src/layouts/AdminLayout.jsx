@@ -203,7 +203,9 @@ export default function AdminLayout() {
             </button>
 
             <div className="flex items-center gap-2 border-l border-[#ECECF1] pl-3">
-              <Avatar name={admin?.admin_name} size="sm" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-sm font-bold text-white">
+              <img src="/public/logo.png" alt="" />
+            </div>
               <div className="hidden sm:flex flex-col">
                 <span className="text-xs font-semibold leading-tight text-[#1F1F28]">
                   {admin?.admin_name || 'Admin'}
