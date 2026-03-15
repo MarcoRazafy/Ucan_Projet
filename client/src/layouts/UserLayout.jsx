@@ -142,13 +142,25 @@ export default function UserLayout() {
           </button>
 
           <nav className="hidden md:flex items-center gap-1 flex-1">
-            {['Guides', 'Jobs', 'Webinaires', 'À propos'].map(l => (
-              <button
-                key={l}
-                className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-[#e71c24] hover:bg-[#e71c24]/5 rounded-lg transition-all duration-200"
+            {[
+              { label: 'Guides', to: '/publications' },
+              { label: 'Jobs', to: '/Opportunités' },
+              { label: 'Webinaires', to: '/#' },  
+              { label: 'À propos', to: '/about' },
+            ].map(({ label, to }) => (
+              <NavLink
+                key={label}
+                to={to}
+                className={({ isActive }) =>
+                  `px-3 py-1.5 text-sm font-medium rounded-lg transition-all duration-200 ${
+                    isActive
+                      ? 'text-[#e71c24] bg-[#e71c24]/5'
+                      : 'text-gray-600 hover:text-[#e71c24] hover:bg-[#e71c24]/5'
+                  }`
+                }
               >
-                {l}
-              </button>
+                {label}
+              </NavLink>
             ))}
           </nav>
 

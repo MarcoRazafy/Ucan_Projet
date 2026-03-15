@@ -11,6 +11,7 @@ import PublicationsPage from './pages/user/PublicationsPage';
 import OpportunitesPage from './pages/user/Opportunités';
 import NotificationsPage from './pages/user/NotificationsPage';
 import MessagesPage from './pages/user/MessagesPage';
+import About from './pages/user/about';
 import AccountPage from './pages/user/AccountPage';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="Opportunités" element={<OpportunitesPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="messages" element={<MessagesPage />} />
+            <Route path="about" element={<About />} />
             <Route path="account" element={<AccountPage />} />
           </Route>
 
