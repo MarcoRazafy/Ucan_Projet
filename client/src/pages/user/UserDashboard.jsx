@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import loadingGif from "/public/GIFsalut.gif";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faBookOpen,
@@ -43,21 +44,15 @@ const quickCards = [
   },
 ];
 
+
+
 function DashboardHeader({ user }) {
   return (
-    
-      
-    <section className="space-y-2">
+    <section className="space-y-2 flex flex-col items-start gap-5 md:flex-row md:items-center">
       <h1 className="text-[2.1rem] font-bold tracking-[-0.02em] text-capitalize text-[#1F1F28] md:text-[2.4rem]">
         Bienvenue, {user?.name || 'Utilisateur'} !
       </h1>
-
-      <p className="text-[1.25rem] text-[#1F1F28] md:text-[1.35rem]">
-        Votre objectif :{' '}
-        <span className="font-bold text-[#E71C24]">
-          {user?.goal || 'Immigration au Canada'}
-        </span>
-      </p>
+      <img src={loadingGif} alt="loading" className='h-20'/>
     </section>
   );
 }
@@ -490,7 +485,18 @@ export default function UserDashboardPage() {
   }, [publishedPublications]);
 
   return (
-    <div className="min-h-screen bg-[#F8F8FA] px-6 py-8 md:px-8 lg:px-10">
+    <div
+      className="min-h-screen bg-[#F8F8FA] px-6 py-8 md:px-8 lg:px-10"
+      style={{
+        backgroundImage: "url('/public/background1.png')" , // Chemin de l'image d'arrière-plan
+        backgroundSize: 'cover', // L'image couvre tout l'écran
+        backgroundPosition: 'center', // Centrer l'image
+        backgroundRepeat: 'no-repeat', // Empêcher la répétition de l'image
+        backgroundAttachment: 'fixed', // Rendre l'arrière-plan fixe
+      
+
+      }}
+    >
       <div className="mx-auto max-w-[1500px] space-y-8">
         <DashboardHeader user={user} />
 
@@ -535,5 +541,4 @@ export default function UserDashboardPage() {
       </div>
     </div>
   );
-  
 }

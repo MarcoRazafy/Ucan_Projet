@@ -206,7 +206,7 @@ export default function UserLayout() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-5">
+        <main className="flex-1 overflow-y-auto">
           <Outlet context={{ refreshIndicators: loadIndicators }} />
         </main>
       </div>

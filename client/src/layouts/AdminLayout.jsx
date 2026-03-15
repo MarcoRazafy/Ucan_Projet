@@ -218,7 +218,7 @@ export default function AdminLayout() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-5">
+        <main className="flex-1 overflow-y-auto" >
           <Outlet context={{ unreadMessages, refreshUnreadMessages: loadUnreadMessages }} />
         </main>
       </div>

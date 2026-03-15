@@ -37,6 +37,7 @@ export default function App() {
             <Route path="messages" element={<MessagesPage />} />
             <Route path="about" element={<About />} />
             <Route path="account" element={<AccountPage />} />
+
           </Route>
 
           <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
