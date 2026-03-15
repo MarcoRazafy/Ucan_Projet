@@ -110,7 +110,16 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F8FA] p-4 md:p-6">
+    <div
+      className="min-h-screen bg-[#F8F8FA] p-4 md:p-6"
+      style={{
+        backgroundImage: "url('/public/background1.png')", // Chemin de l'image d'arrière-plan
+        backgroundSize: 'cover', // L'image couvre tout l'écran
+        backgroundPosition: 'center', // Centrer l'image
+        backgroundRepeat: 'no-repeat', // Empêcher la répétition de l'image
+        backgroundAttachment: 'fixed', // Rendre l'arrière-plan fixe
+      }}
+    >
       <div className="mx-auto flex max-w-5xl flex-col">
         <div className="mb-6 rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm">
           <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -164,7 +173,9 @@ export default function MessagesPage() {
           </div>
 
           <div className="flex h-[calc(100%-73px)] flex-col">
-            <div className="flex-1 overflow-y-auto bg-[#F8F8FA] px-4 py-5 md:px-6">
+            <div className="flex-1 overflow-y-auto px-4 py-5 md:px-6"
+            style={{ backgroundImage: "url('/public/chat-bg.png')", backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain' }}
+            >
               {loading ? (
                 <div className="flex justify-center py-10">
                   <Spinner color="black" size="md" />

@@ -224,95 +224,106 @@ export default function NotificationsPage() {
   const unreadCount = notifs.filter((n) => !n.is_read).length;
 
   return (
-    <div className="mx-auto max-w-4xl">
-      {/* Header */}
-      <div className="mb-6 rounded-[24px] border border-[#ECECF1] bg-white px-6 py-6 shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FDEDEE] text-[#E71C24]">
-              <FontAwesomeIcon icon={faBell} className="text-xl" />
+    <div
+      className="min-h-screen px-6 py-8 md:px-8 lg:px-10"
+      style={{
+        backgroundImage: "url('/public/background1.png')", // Chemin de l'image d'arrière-plan
+        backgroundSize: 'cover', // L'image couvre tout l'écran
+        backgroundPosition: 'center', // Centrer l'image
+        backgroundRepeat: 'no-repeat', // Empêcher la répétition de l'image
+        backgroundAttachment: 'fixed', // Rendre l'arrière-plan fixe
+      }}
+    >
+      <div className="mx-auto max-w-4xl">
+        {/* Header */}
+        <div className="mb-6 rounded-[24px] border border-[#ECECF1] bg-white px-6 py-6 shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
+          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FDEDEE] text-[#E71C24]">
+                <FontAwesomeIcon icon={faBell} className="text-xl" />
+              </div>
+
+              <div>
+                <h1 className="text-2xl font-bold text-[#1F1F28] md:text-3xl">
+                  Notifications
+                </h1>
+                <p className="mt-1 text-sm text-[#6B7280] md:text-base">
+                  Vos alertes, nouvelles publications et messages récents
+                </p>
+              </div>
             </div>
 
-            <div>
-              <h1 className="text-2xl font-bold text-[#1F1F28] md:text-3xl">
-                Notifications
-              </h1>
-              <p className="mt-1 text-sm text-[#6B7280] md:text-base">
-                Vos alertes, nouvelles publications et messages récents
-              </p>
-            </div>
-          </div>
+            <div className="flex items-center gap-3">
+              <div className="rounded-2xl bg-[#FAFAFB] px-4 py-3 text-center">
+                <div className="text-xl font-bold text-[#1F1F28]">{unreadCount}</div>
+                <div className="text-xs text-[#6B7280]">non lue(s)</div>
+              </div>
 
-          <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-[#FAFAFB] px-4 py-3 text-center">
-              <div className="text-xl font-bold text-[#1F1F28]">{unreadCount}</div>
-              <div className="text-xs text-[#6B7280]">non lue(s)</div>
+              {unreadCount > 0 && (
+                <button
+                  onClick={markAll}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#ECECF1] bg-white px-4 py-3 text-sm font-semibold text-[#374151] transition hover:border-[#E71C24] hover:text-[#E71C24]"
+                >
+                  <FontAwesomeIcon icon={faCheckDouble} />
+                  Tout marquer lu
+                </button>
+              )}
             </div>
-
-            {unreadCount > 0 && (
-              <button
-                onClick={markAll}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#ECECF1] bg-white px-4 py-3 text-sm font-semibold text-[#374151] transition hover:border-[#E71C24] hover:text-[#E71C24]"
-              >
-                <FontAwesomeIcon icon={faCheckDouble} />
-                Tout marquer lu
-              </button>
-            )}
           </div>
         </div>
+
+        {error && <Alert type="error">{error}</Alert>}
+
+        {loading ? (
+          <div className="flex justify-center py-14">
+            <Spinner color="red" size="md" />
+          </div>
+        ) : notifs.length === 0 ? (
+          <div className="rounded-[24px] border border-[#ECECF1] bg-white p-6 shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
+            <EmptyState
+              icon="🔔"
+              title="Aucune notification"
+              sub="Vous serez notifié des nouvelles publications, messages et mises à jour"
+            />
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
+            <div className="divide-y divide-[#F1F1F4]">
+              {notifs.map((n) => (
+                <NotificationItem
+                  key={n.id}
+                  notification={n}
+                  onClick={handleNotifClick}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {total > limit && (
+          <div className="mt-6 flex flex-col gap-3 border-t border-[#ECECF1] pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <button
+              className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              ← Précédent
+            </button>
+
+            <span className="text-sm text-[#6B7280]">
+              Page {page} · {total} notification(s)
+            </span>
+
+            <button
+              className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={page * limit >= total}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Suivant →
+            </button>
+          </div>
+        )}
       </div>
-
-      {error && <Alert type="error">{error}</Alert>}
-
-      {loading ? (
-        <div className="flex justify-center py-14">
-          <Spinner color="red" size="md" />
-        </div>
-      ) : notifs.length === 0 ? (
-        <div className="rounded-[24px] border border-[#ECECF1] bg-white p-6 shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
-          <EmptyState
-            icon="🔔"
-            title="Aucune notification"
-            sub="Vous serez notifié des nouvelles publications, messages et mises à jour"
-          />
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
-          <div className="divide-y divide-[#F1F1F4]">
-            {notifs.map((n) => (
-              <NotificationItem
-                key={n.id}
-                notification={n}
-                onClick={handleNotifClick}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {total > limit && (
-        <div className="mt-6 flex flex-col gap-3 border-t border-[#ECECF1] pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            ← Précédent
-          </button>
-
-          <span className="text-sm text-[#6B7280]">
-            Page {page} · {total} notification(s)
-          </span>
-
-          <button
-            className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={page * limit >= total}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Suivant →
-          </button>
-        </div>
-      )}
     </div>
   );
 }

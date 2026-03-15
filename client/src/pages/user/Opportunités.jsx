@@ -124,14 +124,8 @@ export default function PublicationsPage() {
 
     if (r.ok) {
       const publications = r.data.publications || [];
-
-      // Exclure immigration dès le chargement
-      const visiblePublications = publications.filter(
-        (p) => p.category === 'JOB' || p.category === 'ETUDE'
-      );
-
-      setPubs(visiblePublications);
-      setTotal(visiblePublications.length);
+      setPubs(publications);
+      setTotal(publications.length);
       setError('');
     } else {
       setError(r.data?.error || 'Accès refusé — compte non actif ou abonnement expiré');
@@ -177,85 +171,96 @@ export default function PublicationsPage() {
   }, [pubs, category, search]);
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-[#1F1F28] md:text-4xl">
-          Publications
-        </h1>
-        <p className="mt-2 text-sm text-[#6B7280] md:text-base">
-          Opportunités de job et ressources pour vos études
-        </p>
-      </div>
+    <div
+      className="min-h-screen px-6 py-8 md:px-8 lg:px-10"
+      style={{
+        backgroundImage: "url('/public/background1.png')", // Chemin de l'image d'arrière-plan
+        backgroundSize: 'cover', // L'image couvre tout l'écran
+        backgroundPosition: 'center', // Centrer l'image
+        backgroundRepeat: 'no-repeat', // Empêcher la répétition de l'image
+        backgroundAttachment: 'fixed', // Rendre l'arrière-plan fixe
+      }}
+    >
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-[#1F1F28] md:text-4xl">
+            Opportunités
+          </h1>
+          <p className="mt-2 text-sm text-[#6B7280] md:text-base">
+            Découvrez les dernières opportunités d'emploi et d'études
+          </p>
+        </div>
 
-      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Rechercher par titre, contenu ou catégorie..."
-          className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2 text-sm text-[#374151] outline-none transition focus:border-[#E71C24] focus:bg-white md:w-1/2"
-        />
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Rechercher par titre, contenu ou catégorie..."
+            className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-2 text-sm text-[#374151] outline-none transition focus:border-[#E71C24] focus:bg-white md:w-1/2"
+          />
 
-        <div className="flex items-center gap-4">
-          {CATS.map((cat) => (
+          <div className="flex items-center gap-4">
+            {CATS.map((cat) => (
+              <button
+                key={cat.value}
+                onClick={() => setCategory(cat.value)}
+                className={`rounded-xl border px-4 py-2 text-sm font-medium transition ${
+                  category === cat.value
+                    ? 'border-[#E71C24] bg-[#E71C24] text-white'
+                    : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FAFB]'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {error && <Alert type="error">{error}</Alert>}
+
+        {loading ? (
+          <div className="flex justify-center py-14">
+            <Spinner color="red" size="md" />
+          </div>
+        ) : filteredPubs.length === 0 ? (
+          <EmptyState
+            icon="📭"
+            title="Aucune publication"
+            sub="Revenez plus tard ou changez le filtre"
+          />
+        ) : (
+          <div className="space-y-6">
+            {filteredPubs.map((p) => (
+              <PublicationCard key={p.id} publication={p} />
+            ))}
+          </div>
+        )}
+
+        {total > limit && (
+          <div className="mt-6 flex flex-col gap-3 border-t border-[#ECECF1] pt-5 sm:flex-row sm:items-center sm:justify-between">
             <button
-              key={cat.value}
-              onClick={() => setCategory(cat.value)}
-              className={`rounded-xl border px-4 py-2 text-sm font-medium transition ${
-                category === cat.value
-                  ? 'border-[#E71C24] bg-[#E71C24] text-white'
-                  : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FAFB]'
-              }`}
+              className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
             >
-              {cat.label}
+              ← Précédent
             </button>
-          ))}
-        </div>
+
+            <span className="text-sm text-[#6B7280]">
+              Page {page} · {total} publication(s)
+            </span>
+
+            <button
+              className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={page * limit >= total}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Suivant →
+            </button>
+          </div>
+        )}
       </div>
-
-      {error && <Alert type="error">{error}</Alert>}
-
-      {loading ? (
-        <div className="flex justify-center py-14">
-          <Spinner color="red" size="md" />
-        </div>
-      ) : filteredPubs.length === 0 ? (
-        <EmptyState
-          icon="📭"
-          title="Aucune publication"
-          sub="Revenez plus tard ou changez le filtre"
-        />
-      ) : (
-        <div className="space-y-6">
-          {filteredPubs.map((p) => (
-            <PublicationCard key={p.id} publication={p} />
-          ))}
-        </div>
-      )}
-
-      {total > limit && (
-        <div className="mt-6 flex flex-col gap-3 border-t border-[#ECECF1] pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            ← Précédent
-          </button>
-
-          <span className="text-sm text-[#6B7280]">
-            Page {page} · {total} publication(s)
-          </span>
-
-          <button
-            className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={page * limit >= total}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Suivant →
-          </button>
-        </div>
-      )}
     </div>
   );
 }
