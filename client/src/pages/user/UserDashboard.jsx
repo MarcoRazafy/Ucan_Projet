@@ -22,7 +22,7 @@ const quickCards = [
     description: 'Accédez à tous les guides complets',
     buttonText: 'Consulter',
     icon: faBookOpen,
-    to: '/user/publications?category=IMMIGRATION'
+    to: '/publications'
   },
   {
     id: 2,
@@ -30,7 +30,7 @@ const quickCards = [
     description: 'Consultez les dernières offres publiées',
     buttonText: 'Voir les Jobs',
     icon: faBriefcase,
-    to: '/user/publications?category=JOB'
+    to: '/Opportunités'
     ,
   },
   {
@@ -39,12 +39,14 @@ const quickCards = [
     description: 'Prochains événements',
     buttonText: "S’inscrire",
     icon: faVideo,
-    to: '/user/webinaire'
+    to: ''
   },
 ];
 
 function DashboardHeader({ user }) {
   return (
+    
+      
     <section className="space-y-2">
       <h1 className="text-[2.1rem] font-bold tracking-[-0.02em] text-capitalize text-[#1F1F28] md:text-[2.4rem]">
         Bienvenue, {user?.name || 'Utilisateur'} !
@@ -503,7 +505,7 @@ export default function UserDashboardPage() {
                 </h2>
 
                 <a
-                  href="/user/publications"
+                  href="/publications"
                   className="inline-flex items-center gap-3 text-[1rem] font-semibold text-[#E71C24] transition hover:text-[#BF1F25]"
                 >
                   Voir toutes les offres
@@ -533,4 +535,5 @@ export default function UserDashboardPage() {
       </div>
     </div>
   );
+  
 }

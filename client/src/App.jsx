@@ -8,6 +8,7 @@ import RegisterPage from './pages/auth/RegisterPage';
 import AdminLoginPage from './pages/auth/AdminLoginPage';
 import UserDashboard from './pages/user/UserDashboard';
 import PublicationsPage from './pages/user/PublicationsPage';
+import OpportunitesPage from './pages/user/Opportunités';
 import NotificationsPage from './pages/user/NotificationsPage';
 import MessagesPage from './pages/user/MessagesPage';
 import AccountPage from './pages/user/AccountPage';
@@ -30,6 +31,7 @@ export default function App() {
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<UserDashboard />} />
             <Route path="publications" element={<PublicationsPage />} />
+            <Route path="Opportunités" element={<OpportunitesPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="messages" element={<MessagesPage />} />
             <Route path="account" element={<AccountPage />} />

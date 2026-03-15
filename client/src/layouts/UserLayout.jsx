@@ -7,7 +7,7 @@ import Avatar from '../components/Avatar';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGrip, faBook, faComments, faBell, faUser,
-  faBars, faArrowRightFromBracket, faEnvelope,
+  faBars, faArrowRightFromBracket, faEnvelope,faSearchDollar,
 } from '@fortawesome/free-solid-svg-icons';
 
 export default function UserLayout() {
@@ -65,7 +65,8 @@ export default function UserLayout() {
 
   const NAV = [
     { to: '/dashboard', icon: faGrip, label: 'Dashboard' },
-    { to: '/publications', icon: faBook, label: 'Guides & Publications' },
+    { to: '/publications', icon: faBook, label: 'Guides d’Immigration' },
+    { to: '/Opportunités', icon: faSearchDollar, label: 'Opportunités' },
     { to: '/messages', icon: faComments, label: 'Messagerie', badge: unreadMessages },
     { to: '/notifications', icon: faBell, label: 'Notifications', badge: unreadNotifications },
     { to: '/account', icon: faUser, label: 'Mon Compte' },

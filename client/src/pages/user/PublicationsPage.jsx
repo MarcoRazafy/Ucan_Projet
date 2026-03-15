@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { userApi } from '../../services/api';
 import { fmtDate, catLabel, catBadgeClass } from '../../utils/helpers';
 import Alert from '../../components/Alert';
@@ -6,33 +6,23 @@ import EmptyState from '../../components/EmptyState';
 import Spinner from '../../components/Spinner';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faUserTie,
-  faImage,
   faCalendarDays,
   faChevronDown,
   faChevronUp,
 } from '@fortawesome/free-solid-svg-icons';
 
-const CATS = [
-  { value: '', label: 'Tout' },
-  { value: 'IMMIGRATION', label: 'Immigration' },
-  { value: 'JOB', label: 'Emploi' },
-  { value: 'ETUDE', label: 'Études' },
-];
-
 function PublicationCard({ publication }) {
   const [expanded, setExpanded] = useState(false);
 
   const text = publication.body || publication.content || '';
-  const shouldClamp = text.split('\n').length > 7; // Vérifie si le texte dépasse 7 lignes
+  const shouldClamp = text.split('\n').length > 7;
 
   return (
     <article className="rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
       <div className="p-5 md:p-6">
-        {/* Header profil admin */}
         <div className="mb-4 flex items-start gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDEDEE] text-[#E71C24]">
-            <img src="/public/logo.png" alt="" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDEDEE] text-[#E71C24] overflow-hidden">
+            <img src="/logo.png" alt="UCAN" className="h-full w-full object-cover" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -52,12 +42,10 @@ function PublicationCard({ publication }) {
           </div>
         </div>
 
-        {/* Titre */}
         <h2 className="mb-3 text-xl font-bold leading-tight text-[#1F1F28] md:text-2xl">
           {publication.title}
         </h2>
 
-        {/* Légende */}
         {text && (
           <div className="mb-4">
             <p
@@ -96,7 +84,6 @@ function PublicationCard({ publication }) {
           </div>
         )}
 
-        {/* Image */}
         {publication.image_url && (
           <div className="overflow-hidden rounded-[20px] border border-[#F1F1F4] bg-[#FAFAFB]">
             <img
@@ -104,12 +91,6 @@ function PublicationCard({ publication }) {
               alt={publication.title || 'Publication'}
               className="h-auto max-h-[560px] w-full object-cover"
             />
-          </div>
-        )}
-
-        {/* Fallback si pas d'image */}
-        {!publication.image_url && (
-          <div>
           </div>
         )}
       </div>
@@ -120,89 +101,105 @@ function PublicationCard({ publication }) {
 export default function PublicationsPage() {
   const [pubs, setPubs] = useState([]);
   const [total, setTotal] = useState(0);
-  const [cat, setCat] = useState('');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
   const limit = 10;
 
   const load = useCallback(async () => {
     setLoading(true);
 
-    const params = new URLSearchParams({ page, limit });
-    if (cat) params.set('category', cat);
+    const params = new URLSearchParams({
+      page,
+      limit,
+      category: 'IMMIGRATION',
+    });
 
     const r = await userApi.getPublications(params);
 
     if (r.ok) {
-      setPubs(r.data.publications || []);
-      setTotal(r.data.total || 0);
+      const publications = r.data.publications || [];
+
+      // sécurité supplémentaire : on garde seulement immigration
+      const immigrationOnly = publications.filter(
+        (p) => p.category === 'IMMIGRATION'
+      );
+
+      setPubs(immigrationOnly);
+      setTotal(r.data.total || immigrationOnly.length);
       setError('');
     } else {
       setError(r.data?.error || 'Accès refusé — compte non actif ou abonnement expiré');
     }
 
     setLoading(false);
-  }, [page, cat]);
+  }, [page]);
 
   useEffect(() => {
     load();
   }, [load]);
 
+  const filteredPubs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+
+    if (!q) return pubs;
+
+    return pubs.filter((p) => {
+      const title = (p.title || '').toLowerCase();
+      const body = (p.body || '').toLowerCase();
+      const content = (p.content || '').toLowerCase();
+
+      return (
+        title.includes(q) ||
+        body.includes(q) ||
+        content.includes(q)
+      );
+    });
+  }, [pubs, search]);
+
   return (
     <div className="mx-auto max-w-4xl">
-      {/* Header */}
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-[#1F1F28] md:text-4xl">
-          Publications
+          Publications - Immigration
         </h1>
         <p className="mt-2 text-sm text-[#6B7280] md:text-base">
-          Guides, opportunités et ressources pour votre projet avec UCAN
+          Guides et ressources pour votre projet d'immigration
         </p>
+      </div>
+
+      {/* Barre de recherche uniquement */}
+      <div className="mb-6">
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Rechercher une publication..."
+          className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-sm text-[#374151] outline-none transition focus:border-[#E71C24] focus:bg-white"
+        />
       </div>
 
       {error && <Alert type="error">{error}</Alert>}
 
-      {/* Filtres */}
-      <div className="mb-6 flex flex-wrap gap-2">
-        {CATS.map((c) => (
-          <button
-            key={c.value}
-            onClick={() => {
-              setCat(c.value);
-              setPage(1);
-            }}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-              cat === c.value
-                ? 'bg-[#E71C24] text-white shadow-sm'
-                : 'border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#E71C24] hover:text-[#E71C24]'
-            }`}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Liste */}
       {loading ? (
         <div className="flex justify-center py-14">
           <Spinner color="red" size="md" />
         </div>
-      ) : pubs.length === 0 ? (
+      ) : filteredPubs.length === 0 ? (
         <EmptyState
           icon="📭"
           title="Aucune publication"
-          sub="Revenez plus tard ou changez de catégorie"
+          sub="Aucun résultat trouvé pour votre recherche"
         />
       ) : (
         <div className="space-y-6">
-          {pubs.map((p) => (
+          {filteredPubs.map((p) => (
             <PublicationCard key={p.id} publication={p} />
           ))}
         </div>
       )}
 
-      {/* Pagination */}
       {total > limit && (
         <div className="mt-6 flex flex-col gap-3 border-t border-[#ECECF1] pt-5 sm:flex-row sm:items-center sm:justify-between">
           <button
