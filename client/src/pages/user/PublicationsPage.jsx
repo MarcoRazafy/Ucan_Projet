@@ -15,7 +15,6 @@ import {
 const CATS = [
   { value: '', label: 'Tout' },
   { value: 'IMMIGRATION', label: 'Immigration' },
-  { value: 'GUIDE', label: 'Guide' },
 ];
 
 function PublicationCard({ publication }) {
@@ -141,10 +140,8 @@ export default function PublicationsPage() {
   useEffect(() => {
     let filtered = [...pubs];
 
-    // Filtre catégorie
-    if (category) {
-      filtered = filtered.filter((p) => p.category === category);
-    }
+    // Filtrer uniquement les publications de la catégorie "Immigration"
+    filtered = filtered.filter((p) => p.category === 'IMMIGRATION');
 
     // Recherche sur titre + body/content
     if (search.trim()) {
@@ -160,7 +157,7 @@ export default function PublicationsPage() {
     }
 
     setFilteredPubs(filtered);
-  }, [pubs, category, search]);
+  }, [pubs, search]);
 
   return (
     <div

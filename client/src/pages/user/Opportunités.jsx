@@ -144,9 +144,12 @@ export default function PublicationsPage() {
     // Filtre catégorie
     if (category) {
       filtered = filtered.filter((p) => p.category === category);
+    } else {
+      // Exclure les publications de la catégorie "Immigration"
+      filtered = filtered.filter((p) => p.category === 'JOB' || p.category === 'ETUDE');
     }
 
-    // Recherche sur titre + body/content + catégorie
+    // Recherche sur titre + body/content
     if (search.trim()) {
       const q = search.toLowerCase().trim();
 
@@ -154,16 +157,8 @@ export default function PublicationsPage() {
         const title = (p.title || '').toLowerCase();
         const body = (p.body || '').toLowerCase();
         const content = (p.content || '').toLowerCase();
-        const cat = (p.category || '').toLowerCase();
-        const catText = catLabel(p.category || '').toLowerCase();
 
-        return (
-          title.includes(q) ||
-          body.includes(q) ||
-          content.includes(q) ||
-          cat.includes(q) ||
-          catText.includes(q)
-        );
+        return title.includes(q) || body.includes(q) || content.includes(q);
       });
     }
 
