@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import AOS from "aos";
 import loadingGif from "/public/GIFsalut.gif";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -49,10 +50,16 @@ const quickCards = [
 function DashboardHeader({ user }) {
   return (
     <section className="space-y-2 flex flex-col items-start gap-5 md:flex-row md:items-center">
-      <h1 className="text-[2.1rem] font-bold tracking-[-0.02em] text-capitalize text-[#1F1F28] md:text-[2.4rem]">
+      <h1
+        data-aos="fade-up"
+        data-aos-duration="1200"
+        data-aos-delay="300"
+        data-aos-once="true" className="text-[2.1rem] font-bold tracking-[-0.02em] text-capitalize text-[#1F1F28] md:text-[2.4rem]">
         Bienvenue, {user?.name || 'Utilisateur'} !
       </h1>
-      <img src={loadingGif} alt="loading" className='h-20'/>
+      <img
+      className="h-20 transition-transform duration-300 hover:scale-105"
+      src={loadingGif} alt="loading"/>
     </section>
   );
 }
@@ -62,12 +69,16 @@ function QuickAccessCards() {
     <section className="grid grid-cols-1 gap-5 xl:grid-cols-3">
       {quickCards.map((card) => (
         <article
+          data-aos="zoom-in"
+          data-aos-duration="1200"
+          data-aos-delay="300"
+          data-aos-once="true"
           key={card.id}
           className="rounded-[24px] border border-[#ECECF1] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.05)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(0,0,0,0.09)] w-full min-h-[250px]"
           style={{
             backgroundImage: "url('/public/image1.png')",
             backgroundSize: 'cover',
-            backgroundPosition: 'center', 
+            backgroundPosition: 'center',
           }}
         >
           <div className="flex h-full flex-col justify-between">
@@ -108,10 +119,16 @@ function QuickAccessCards() {
 
 function PublicationCard({ publication }) {
   return (
-    <article className="overflow-hidden rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(0,0,0,0.1)]"
-    
+    <article
+      data-aos="zoom-in"
+      data-aos-duration="1200"
+      data-aos-delay="300"
+      data-aos-once="true"
+      className="overflow-hidden rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(0,0,0,0.1)]"
+
     >
-      <div className="relative h-[160px] w-full overflow-hidden rounded-t-[24px]">
+      <div
+        className="relative h-[160px] w-full overflow-hidden rounded-t-[24px]">
         {publication.image_url ? (
           <img
             src={publication.image_url}
@@ -131,10 +148,10 @@ function PublicationCard({ publication }) {
       </div>
 
       <div className="space-y-4 p-5" style={{
-      backgroundImage: "url('/public/image1.png')",
-      backgroundSize: 'cover',
-      backgroundPosition: 'center', 
-    }}>
+        backgroundImage: "url('/public/image1.png')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}>
         <div>
           <h3 className="line-clamp-2 text-[1.25rem] leading-tight font-bold text-[#1F1F28] md:text-[1.45rem]">
             {publication.title}
@@ -166,14 +183,18 @@ function PublicationCard({ publication }) {
 
 function WebinarCard({ webinarLink }) {
   return (
-    <article className="rounded-[24px] bg-[#B5121B] p-0 shadow-[0_10px_26px_rgba(183,18,27,0.24)] w-full min-h-[290px]"
-    style={
-      {
-        backgroundImage: "url('/public/image3.jpg')",
-        backgroundSize: 'cover',
-        backgroundPosition: 'center', 
+    <article
+      data-aos="flip-left"
+      data-aos-duration="1200"
+      data-aos-delay="300"
+      data-aos-once="true" className="rounded-[24px] bg-[#B5121B] p-0 shadow-[0_10px_26px_rgba(183,18,27,0.24)] w-full min-h-[290px]"
+      style={
+        {
+          backgroundImage: "url('/public/image3.jpg')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }
       }
-    }
     >
       <div className="h-full w-full rounded-[24px] bg-[linear-gradient(180deg,rgba(231,28,36,0.78),rgba(120,10,17,0.92))] p-5 text-white">
         <div className="mb-5 flex items-start justify-between gap-3">
@@ -216,7 +237,8 @@ function WebinarCard({ webinarLink }) {
 
 function ContentCards({ publications, webinarLink }) {
   return (
-    <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+    <section
+      className="grid grid-cols-1 gap-5 lg:grid-cols-3">
       {publications.map((publication) => (
         <PublicationCard key={publication.id} publication={publication} />
       ))}
@@ -228,7 +250,12 @@ function ContentCards({ publications, webinarLink }) {
 
 function ConsultationCard({ consultationLink }) {
   return (
-    <aside className="w-full rounded-[24px] border border-[#ECECF1] bg-white p-0 shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
+    <aside
+      data-aos="zoom-in"
+      data-aos-duration="1200"
+      data-aos-delay="300"
+      data-aos-once="true"
+      className="w-full rounded-[24px] border border-[#ECECF1] bg-white p-0 shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
       <div className="px-6 pt-6">
         {/* Header */}
         <div className="flex items-center gap-4">
@@ -302,9 +329,12 @@ function OpportunitiesTable({ rows, loading }) {
   const currentRows = rows.slice(startIndex, startIndex + rowsPerPage);
 
   return (
-    <section className="overflow-hidden rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)] w-full">
+    <section
+      
+      className="overflow-hidden rounded-[24px] border border-[#ECECF1] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)] w-full">
       <div className="px-6 py-5">
-        <h2 className="text-[1.8rem] font-bold leading-tight text-[#1F1F28]">
+        <h2
+         className="text-[1.8rem] font-bold leading-tight text-[#1F1F28]">
           Opportunités Récentes
         </h2>
       </div>
@@ -357,11 +387,10 @@ function OpportunitiesTable({ rows, loading }) {
 
                     <td className="px-8 py-5">
                       <span
-                        className={`inline-flex rounded-xl px-3 py-1.5 text-sm font-semibold ${
-                          item.category === 'JOB'
-                            ? 'bg-[#FFF3DB] text-[#B7791F]'
-                            : 'bg-[#DBEAFE] text-[#2563EB]'
-                        }`}
+                        className={`inline-flex rounded-xl px-3 py-1.5 text-sm font-semibold ${item.category === 'JOB'
+                          ? 'bg-[#FFF3DB] text-[#B7791F]'
+                          : 'bg-[#DBEAFE] text-[#2563EB]'
+                          }`}
                       >
                         {item.category === 'JOB' ? 'Job' : 'Étude'}
                       </span>
@@ -381,11 +410,10 @@ function OpportunitiesTable({ rows, loading }) {
             <button
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold ${
-                currentPage === 1
-                  ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                  : 'bg-[#E71C24] text-white hover:bg-[#BF1F25]'
-              }`}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold ${currentPage === 1
+                ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                : 'bg-[#E71C24] text-white hover:bg-[#BF1F25]'
+                }`}
             >
               Précédent
             </button>
@@ -399,11 +427,10 @@ function OpportunitiesTable({ rows, loading }) {
                 setCurrentPage((prev) => Math.min(prev + 1, totalPages))
               }
               disabled={currentPage === totalPages}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold ${
-                currentPage === totalPages
-                  ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                  : 'bg-[#E71C24] text-white hover:bg-[#BF1F25]'
-              }`}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold ${currentPage === totalPages
+                ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                : 'bg-[#E71C24] text-white hover:bg-[#BF1F25]'
+                }`}
             >
               Suivant
             </button>
@@ -488,12 +515,12 @@ export default function UserDashboardPage() {
     <div
       className="min-h-screen bg-[#F8F8FA] px-6 py-8 md:px-8 lg:px-10"
       style={{
-        backgroundImage: "url('/public/background1.png')" , // Chemin de l'image d'arrière-plan
+        backgroundImage: "url('/public/background1.png')", // Chemin de l'image d'arrière-plan
         backgroundSize: 'cover', // L'image couvre tout l'écran
         backgroundPosition: 'center', // Centrer l'image
         backgroundRepeat: 'no-repeat', // Empêcher la répétition de l'image
         backgroundAttachment: 'fixed', // Rendre l'arrière-plan fixe
-      
+
 
       }}
     >

@@ -1,4 +1,8 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import AOS from 'aos';
+import 'aos/dist/aos.css';
+
 import { AuthProvider } from './contexts/AuthContext';
 import { UserRoute, AdminRoute } from './routes/ProtectedRoute';
 import UserLayout from './layouts/UserLayout';
@@ -20,6 +24,19 @@ import AdminMessagesPage from './pages/admin/AdminMessagesPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 
 export default function App() {
+  useEffect(() => {
+    AOS.init({
+      duration: 1000,
+      once: true,
+    });
+
+    window.addEventListener('load', AOS.refresh);
+
+    return () => {
+      window.removeEventListener('load', AOS.refresh);
+    };
+  }, []);
+
   return (
     <AuthProvider>
       <BrowserRouter>
@@ -37,7 +54,6 @@ export default function App() {
             <Route path="messages" element={<MessagesPage />} />
             <Route path="about" element={<About />} />
             <Route path="account" element={<AccountPage />} />
-
           </Route>
 
           <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>

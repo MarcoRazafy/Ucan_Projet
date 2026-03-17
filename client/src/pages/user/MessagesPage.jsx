@@ -120,7 +120,11 @@ export default function MessagesPage() {
         backgroundAttachment: 'fixed', // Rendre l'arrière-plan fixe
       }}
     >
-      <div className="mx-auto flex max-w-5xl flex-col">
+      <div
+      data-aos="zoom-in"
+      data-aos-duration="1200"
+      data-aos-delay="300"
+      data-aos-once="true" className="mx-auto flex max-w-5xl flex-col">
         <div className="mb-6 rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>

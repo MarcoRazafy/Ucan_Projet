@@ -234,7 +234,11 @@ export default function NotificationsPage() {
         backgroundAttachment: 'fixed', // Rendre l'arrière-plan fixe
       }}
     >
-      <div className="mx-auto max-w-4xl">
+      <div
+      data-aos="fade-up"
+      data-aos-duration="1200"
+      data-aos-delay="300"
+      data-aos-once="true" className="mx-auto max-w-4xl">
         {/* Header */}
         <div className="mb-6 rounded-[24px] border border-[#ECECF1] bg-white px-6 py-6 shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">

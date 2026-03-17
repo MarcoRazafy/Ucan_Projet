@@ -258,7 +258,11 @@ export default function PublicationsPage() {
         backgroundAttachment: 'fixed',
       }}
     >
-      <div className="mx-auto max-w-4xl">
+      <div
+      data-aos="fade-up"
+      data-aos-duration="1200"
+      data-aos-delay="300"
+      data-aos-once="true" className="mx-auto max-w-4xl">
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-[#1F1F28] md:text-4xl">
             Opportunités

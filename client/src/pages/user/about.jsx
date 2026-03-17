@@ -20,7 +20,11 @@ export default function AboutPage() {
         backgroundAttachment: 'fixed', // Rendre l'arrière-plan fixe
       }}
     >
-      <div className="mx-auto max-w-6xl">
+      <div
+      data-aos="zoom-in"
+      data-aos-duration="1200"
+      data-aos-delay="300"
+      data-aos-once="true" className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="mb-12 text-center">
           <h1 className="text-4xl font-bold text-[#1F1F28]">À propos de UCAN</h1>

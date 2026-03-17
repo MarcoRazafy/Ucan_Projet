@@ -63,7 +63,11 @@ export default function AccountPage() {
         backgroundAttachment: 'fixed', // Rendre l'arrière-plan fixe
       }}
     >
-      <div className="max-w-2xl mx-auto">
+      <div
+      data-aos="fade-up"
+      data-aos-duration="1200"
+      data-aos-delay="300"
+      data-aos-once="true" className="max-w-2xl mx-auto">
         <div className="page-header">
           <h1 className="page-title">Mon Compte</h1>
           <p className="page-sub">Gérez vos informations personnelles</p>
