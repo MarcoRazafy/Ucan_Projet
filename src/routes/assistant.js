@@ -1,0 +1,1 @@
+const guard = [authRequired, userOnly, accountActiveRequired, subscriptionRequired];

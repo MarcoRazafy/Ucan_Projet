@@ -11,6 +11,8 @@ import {
   faUser,
   faEarthAfrica,
   faUserPlus,
+  faEye,
+  faEyeSlash,
 } from '@fortawesome/free-solid-svg-icons';
 
 const COUNTRIES = [
@@ -243,6 +245,8 @@ export default function RegisterPage() {
     setLoading(false);
   }
 
+  const [showPassword, setShowPassword] = useState(false);
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-gray-50 via-white to-[#e71c24]/5 p-4">
       <div className="w-full max-w-sm">
@@ -337,26 +341,34 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-gray-700">
-                Mot de passe
-              </label>
-              <div className="relative">
-                <FontAwesomeIcon
-                  icon={faLock}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400"
-                />
-                <input
-                  type="password"
-                  className="input-field pl-9"
-                  placeholder="••••••••"
-                  value={form.password}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, password: e.target.value }))
-                  }
-                  required
-                />
-              </div>
-            </div>
+  <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+    Mot de passe
+  </label>
+
+  <div className="relative">
+    <FontAwesomeIcon
+      icon={faLock}
+      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400"
+    />
+
+    <input
+      type={showPassword ? "text" : "password"}
+      className="input-field pl-9 pr-9"
+      placeholder="••••••••"
+      value={form.password}
+      onChange={(e) =>
+        setForm((f) => ({ ...f, password: e.target.value }))
+      }
+      required
+    />
+
+    <FontAwesomeIcon
+      icon={showPassword ? faEyeSlash : faEye}
+      className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-gray-400"
+      onClick={() => setShowPassword(!showPassword)}
+    />
+  </div>
+</div>
 
             <button
               type="submit"

@@ -119,7 +119,7 @@ export default function UserLayout() {
           <div className="bg-[#e71c24]/8 border border-[#e71c24]/20 rounded-lg p-3 text-center mb-3">
             <p className="text-xs font-semibold text-[#e71c24] mb-0.5">Besoin d'aide ?</p>
             <p className="text-[11px] text-gray-600 mb-2">Chat avec un conseiller</p>
-            <NavLink to="/messages" className="btn-primary text-xs px-3 py-1.5 justify-center w-full relative">
+            <NavLink to="/message" className="btn-primary text-xs px-3 py-1.5 justify-center w-full relative">
               <FontAwesomeIcon icon={faComments} className="text-xs" />
               Contacter
               {unreadMessages > 0 && (
