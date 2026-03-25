@@ -597,6 +597,15 @@ export default function AdminPublicationsPage() {
                         {(p.content || '').slice(0, 220)}
                         {(p.content || '').length > 220 ? '...' : ''}
                       </p>
+                      <a
+                        href={p.consultation_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-blue-500 hover:text-blue-700"
+                      >
+                        {p.consultation_link}
+                      </a>
                     </div>
                   </div>
 
