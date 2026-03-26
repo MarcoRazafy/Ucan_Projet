@@ -14,9 +14,7 @@ async function askUcanAssistant({ message, user, conversationId }) {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => {
-    controller.abort();
-  }, timeoutMs);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const payload = {
@@ -41,6 +39,11 @@ async function askUcanAssistant({ message, user, conversationId }) {
       headers["x-api-key"] = apiKey;
     }
 
+    console.log("=== N8N REQUEST URL ===");
+    console.log(webhookUrl);
+    console.log("=== N8N REQUEST PAYLOAD ===");
+    console.log(JSON.stringify(payload, null, 2));
+
     const response = await fetch(webhookUrl, {
       method: "POST",
       headers,
@@ -49,19 +52,36 @@ async function askUcanAssistant({ message, user, conversationId }) {
     });
 
     const contentType = response.headers.get("content-type") || "";
+    const rawText = await response.text();
 
-    let data;
-    if (contentType.includes("application/json")) {
-      data = await response.json();
-    } else {
-      const text = await response.text();
-      data = { reply: text };
+    console.log("=== N8N RESPONSE STATUS ===");
+    console.log(response.status);
+    console.log("=== N8N RESPONSE CONTENT-TYPE ===");
+    console.log(contentType);
+    console.log("=== N8N RESPONSE RAW TEXT ===");
+    console.log(rawText);
+    console.log("=== RAW TEXT LENGTH ===");
+    console.log(rawText.length);
+    console.log("=== RAW TEXT JSON STRINGIFIED ===");
+    console.log(JSON.stringify(rawText));
+
+    let data = {};
+
+    if (rawText.trim()) {
+      if (contentType.includes("application/json")) {
+        try {
+          data = JSON.parse(rawText);
+        } catch (e) {
+          console.log("JSON parse failed, fallback to plain text");
+          data = { reply: rawText };
+        }
+      } else {
+        data = { reply: rawText };
+      }
     }
 
     if (!response.ok) {
-      throw new Error(
-        `Le webhook n8n a répondu avec le statut ${response.status}`
-      );
+      throw new Error(`Le webhook n8n a répondu avec le statut ${response.status}`);
     }
 
     const reply =
@@ -83,7 +103,6 @@ async function askUcanAssistant({ message, user, conversationId }) {
     if (error.name === "AbortError") {
       throw new Error("Le webhook n8n a dépassé le délai d'attente");
     }
-
     throw error;
   } finally {
     clearTimeout(timeout);
