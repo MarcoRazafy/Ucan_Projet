@@ -14,6 +14,7 @@ const userConversationRoutes = require('./routes/userConversation');
 const userNotificationsRoutes = require('./routes/userNotifications');
 const settingsRoutes = require('./routes/settings');
 const userAccountRoutes = require('./routes/userAccount');
+const userAiConversationRoutes = require('./routes/userAiConversation');
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.use('/api/user/conversation', userConversationRoutes);
 app.use('/api/user/notifications', userNotificationsRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/user/account', userAccountRoutes);
+app.use('/api/user/ai', userAiConversationRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error(err);

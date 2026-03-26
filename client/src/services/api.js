@@ -57,6 +57,9 @@ export const userApi = {
   getMessages: () => api.get('/user/conversation/messages', 'user'),
   sendMessage: (body) => api.post('/user/conversation/messages', body, 'user'),
   getMessagesUnreadCount: () => api.get('/user/conversation/messages/unread-count', 'user'),
+  getAiConversation: () => api.get('/user/ai', 'user'),
+  getAiMessages: () => api.get('/user/ai/messages', 'user'),
+  sendAiMessage: (body) => api.post('/user/ai/messages', body, 'user'),
 
   getNotifications: (params) => api.get(`/user/notifications?${params}`, 'user'),
   getNotificationsUnreadCount: () => api.get('/user/notifications/unread-count', 'user'),

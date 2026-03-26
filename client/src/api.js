@@ -42,6 +42,9 @@ export const userApi = {
   getMessages: () => api.get('/user/conversation/messages', 'user'),
   sendMessage: (body) => api.post('/user/conversation/messages', body, 'user'),
   getMessagesUnreadCount: () => api.get('/user/conversation/messages/unread-count', 'user'),
+  getAiConversation: () => api.get('/user/ai', 'user'),
+  getAiMessages: () => api.get('/user/ai/messages', 'user'),
+  sendAiMessage: (body) => api.post('/user/ai/messages', body, 'user'),
 
   getNotifications: (params = new URLSearchParams()) =>
     api.get(`/user/notifications${params.toString() ? `?${params.toString()}` : ''}`, 'user'),
@@ -49,8 +52,10 @@ export const userApi = {
   readNotification: (id) => api.patch(`/user/notifications/${id}/read`, {}, 'user'),
   readAllNotifications: () => api.patch('/user/notifications/read-all', {}, 'user'),
 
+
   getAccount: () => api.get('/user/account', 'user'),
   updateAccount: (body) => api.patch('/user/account', body, 'user'),
+
 };
 
 export const adminApi = {

@@ -67,7 +67,9 @@ export default function UserLayout() {
     { to: '/dashboard', icon: faGrip, label: 'Dashboard' },
     { to: '/publications', icon: faBook, label: 'Guides d’Immigration' },
     { to: '/Opportunités', icon: faSearchDollar, label: 'Opportunités' },
-    { to: '/messages', icon: faComments, label: 'Messagerie', badge: unreadMessages },
+    // { to: '/messages', icon: faComments, label: 'Messagerie', badge: unreadMessages },
+    { to: '/messages/admin', icon: faEnvelope, label: 'Messages Admin', badge: unreadMessages },
+    { to: '/messages/ai', icon: faComments, label: 'Assistant IA' },
     { to: '/notifications', icon: faBell, label: 'Notifications', badge: unreadNotifications },
     { to: '/account', icon: faUser, label: 'Mon Compte' },
   ];

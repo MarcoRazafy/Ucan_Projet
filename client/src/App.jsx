@@ -15,6 +15,7 @@ import PublicationsPage from './pages/user/PublicationsPage';
 import OpportunitesPage from './pages/user/Opportunités';
 import NotificationsPage from './pages/user/NotificationsPage';
 import MessagesPage from './pages/user/MessagesPage';
+import AiAssistantPage from './pages/user/AiAssistantPage';
 import About from './pages/user/about';
 import AccountPage from './pages/user/AccountPage';
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -49,9 +50,10 @@ export default function App() {
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<UserDashboard />} />
             <Route path="publications" element={<PublicationsPage />} />
-            <Route path="Opportunités" element={<OpportunitesPage />} />
+            <Route path="opportunites" element={<OpportunitesPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="messages" element={<MessagesPage />} />
+            <Route path="messages/admin" element={<MessagesPage />} />
+            <Route path="messages/ai" element={<AiAssistantPage />} />
             <Route path="about" element={<About />} />
             <Route path="account" element={<AccountPage />} />
           </Route>

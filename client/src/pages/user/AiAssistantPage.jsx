@@ -1,39 +1,43 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { userApi } from '../../services/api';
 import Alert from '../../components/Alert';
 import Spinner from '../../components/Spinner';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import loadingGif from "/public/GIFsalut.gif";
 import {
   faPaperPlane,
   faRobot,
   faUser,
   faCircle,
-  faSparkles,
-  faComments,
 } from '@fortawesome/free-solid-svg-icons';
 
 export default function AiAssistantPage() {
   const { user } = useAuth();
+  const bottomRef = useRef(null);
 
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      role: 'assistant',
-      content:
-        `Bonjour ${user?.name ? user.name : ''} 👋\nJe suis l’Assistant IA UCAN. Je peux vous aider sur l’immigration, les études, les emplois et les services UCAN.`,
-      created_at: new Date().toISOString(),
-    },
-  ]);
+  const welcomeMessage = {
+    id: 'welcome',
+    role: 'assistant',
+    content: `Bonjour ${user?.name ? user.name : ''} 👋
+Je suis l’Assistant IA UCAN. Je peux vous aider sur l’immigration, les études, les emplois et les services UCAN.`,
+    created_at: new Date().toISOString(),
+  };
 
+  const [messages, setMessages] = useState([welcomeMessage]);
   const [text, setText] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-  const bottomRef = useRef(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
+
+  useEffect(() => {
+    loadMessages();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function fmtDateTime(value) {
     if (!value) return '';
@@ -47,61 +51,17 @@ export default function AiAssistantPage() {
     });
   }
 
-  function addMessage(message) {
-    setMessages((prev) => [...prev, message]);
+  function normalizeDbMessage(message) {
+    return {
+      id: message.id,
+      role: message.sender_type === 'USER' ? 'user' : 'assistant',
+      content: message.content,
+      created_at: message.sent_at || message.created_at || new Date().toISOString(),
+    };
   }
 
-  async function send(e) {
-    e.preventDefault();
-    if (!text.trim() || sending) return;
-
-    const userMessage = {
-      id: Date.now(),
-      role: 'user',
-      content: text.trim(),
-      created_at: new Date().toISOString(),
-    };
-
-    addMessage(userMessage);
-    setText('');
-    setSending(true);
-    setLoading(true);
-    setError('');
-
-    try {
-      // Remplace cette partie par ton vrai appel API
-      // Exemple futur :
-      // const r = await userApi.sendAiMessage({ message: userMessage.content });
-
-      await new Promise((resolve) => setTimeout(resolve, 1200));
-
-      const fakeReply = {
-        id: Date.now() + 1,
-        role: 'assistant',
-        content:
-          "Merci pour votre message. Cette interface est prête pour être reliée à n8n. La prochaine étape sera de connecter ce champ au webhook ou à votre backend Node.js.",
-        created_at: new Date().toISOString(),
-      };
-
-      addMessage(fakeReply);
-
-      // Exemple réel plus tard :
-      // if (r.ok) {
-      //   addMessage({
-      //     id: Date.now() + 1,
-      //     role: 'assistant',
-      //     content: r.data.reply,
-      //     created_at: new Date().toISOString(),
-      //   });
-      // } else {
-      //   setError(r.data?.error || "Erreur lors de l'envoi");
-      // }
-    } catch (err) {
-      setError("L'assistant IA est momentanément indisponible.");
-    } finally {
-      setSending(false);
-      setLoading(false);
-    }
+  function addMessage(message) {
+    setMessages((prev) => [...prev, message]);
   }
 
   function isUserMessage(message) {
@@ -110,6 +70,100 @@ export default function AiAssistantPage() {
 
   function quickPrompt(prompt) {
     setText(prompt);
+  }
+
+  async function loadMessages() {
+    setLoading(true);
+    setError('');
+
+    try {
+      const r = await userApi.getAiMessages();
+
+      if (r.ok) {
+        const dbMessages = Array.isArray(r.data?.messages)
+          ? r.data.messages.map(normalizeDbMessage)
+          : [];
+
+        setMessages([welcomeMessage, ...dbMessages]);
+      } else {
+        setMessages([welcomeMessage]);
+        setError(r.data?.error || "Impossible de charger l'historique de l'assistant IA");
+      }
+    } catch (err) {
+      setMessages([welcomeMessage]);
+      setError("Impossible de charger l'historique de l'assistant IA");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function send(e) {
+    e.preventDefault();
+
+    const content = text.trim();
+    if (!content || sending) return;
+
+    const tempUserMessage = {
+      id: `temp-user-${Date.now()}`,
+      role: 'user',
+      content,
+      created_at: new Date().toISOString(),
+    };
+
+    addMessage(tempUserMessage);
+    setText('');
+    setSending(true);
+    setError('');
+
+    try {
+      const r = await userApi.sendAiMessage({ content });
+
+      if (!r.ok) {
+        setMessages((prev) => prev.filter((m) => m.id !== tempUserMessage.id));
+        setError(r.data?.error || "Erreur lors de l'envoi du message");
+        return;
+      }
+
+      const userMessageFromApi = r.data?.user_message
+        ? normalizeDbMessage(r.data.user_message)
+        : null;
+
+      const aiMessageFromApi = r.data?.ai_message
+        ? normalizeDbMessage(r.data.ai_message)
+        : null;
+
+      setMessages((prev) => {
+        const withoutTemp = prev.filter((m) => m.id !== tempUserMessage.id);
+
+        if (userMessageFromApi && aiMessageFromApi) {
+          return [...withoutTemp, userMessageFromApi, aiMessageFromApi];
+        }
+
+        if (aiMessageFromApi) {
+          return [...withoutTemp, tempUserMessage, aiMessageFromApi];
+        }
+
+        if (r.data?.reply) {
+          return [
+            ...withoutTemp,
+            tempUserMessage,
+            {
+              id: `temp-ai-${Date.now()}`,
+              role: 'assistant',
+              content: r.data.reply,
+              created_at: new Date().toISOString(),
+            },
+          ];
+        }
+
+        return withoutTemp;
+      });
+    } catch (err) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempUserMessage.id));
+      setError("L'assistant IA est momentanément indisponible.");
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -131,22 +185,21 @@ export default function AiAssistantPage() {
         className="mx-auto flex max-w-5xl flex-col"
       >
         <div className="mb-6 rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-[#1F1F28]">
+              <h1 className="text-2xl font-bold text-[#1F1F28] md:text-3xl">
                 Assistant IA UCAN
               </h1>
-              <p className="mt-2 text-sm md:text-base text-[#6B7280]">
+              <p className="mt-2 text-sm text-[#6B7280] md:text-base">
                 Posez vos questions sur le Canada, les études, l’immigration,
                 les emplois et les services UCAN.
               </p>
             </div>
 
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50">
-              <FontAwesomeIcon
-                icon={faSparkles}
-                className="text-xl text-[#E71C24]"
-              />
+            <div className="flex h-14 w-14 items-center justify-center">
+              <img
+                    className="h-20 transition-transform duration-300 hover:scale-105"
+                    src={loadingGif} alt="loading"/>
             </div>
           </div>
         </div>
@@ -214,12 +267,8 @@ export default function AiAssistantPage() {
               </div>
 
               <p className="mt-1 text-xs text-[#6B7280]">
-                En ligne • Réponses automatiques
+                Réponse instantanée et orientation
               </p>
-            </div>
-
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-[#E71C24]">
-              <FontAwesomeIcon icon={faComments} />
             </div>
           </div>
 
@@ -233,7 +282,11 @@ export default function AiAssistantPage() {
                 backgroundSize: 'contain',
               }}
             >
-              {messages.length === 0 ? (
+              {loading ? (
+                <div className="flex justify-center py-10">
+                  <Spinner color="black" size="md" />
+                </div>
+              ) : messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
                   <div className="mb-3 text-4xl">🤖</div>
                   <div className="mb-1 text-sm font-medium text-[#374151]">
@@ -298,8 +351,8 @@ export default function AiAssistantPage() {
                     );
                   })}
 
-                  {loading && (
-                    <div className="flex items-end gap-2 justify-start">
+                  {sending && (
+                    <div className="flex items-end justify-start gap-2">
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#E71C24] shadow-sm">
                         <FontAwesomeIcon icon={faRobot} className="text-xs" />
                       </div>
@@ -327,26 +380,19 @@ export default function AiAssistantPage() {
                   <textarea
                     value={text}
                     onChange={(e) => setText(e.target.value)}
-                    placeholder="Écrivez votre question..."
+                    placeholder="Écrivez votre message..."
                     rows={1}
-                    className="min-h-[48px] w-full resize-none rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24] focus:bg-white"
-                    disabled={sending}
+                    className="max-h-40 min-h-[52px] w-full resize-none rounded-2xl border border-[#ECECF1] bg-[#FAFAFB] px-4 py-3 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24]"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#E71C24] px-5 text-sm font-semibold text-white transition hover:bg-[#BF1F25] disabled:cursor-not-allowed disabled:opacity-60"
                   disabled={sending || !text.trim()}
+                  className="inline-flex h-[52px] items-center gap-2 rounded-2xl bg-[#E71C24] px-5 text-sm font-medium text-white shadow-sm transition hover:bg-[#bf1f25] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {sending ? (
-                    <Spinner size="sm" />
-                  ) : (
-                    <>
-                      <FontAwesomeIcon icon={faPaperPlane} />
-                      Envoyer
-                    </>
-                  )}
+                  <FontAwesomeIcon icon={faPaperPlane} />
+                  Envoyer
                 </button>
               </div>
             </form>
