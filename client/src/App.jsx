@@ -50,7 +50,7 @@ export default function App() {
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<UserDashboard />} />
             <Route path="publications" element={<PublicationsPage />} />
-            <Route path="opportunites" element={<OpportunitesPage />} />
+            <Route path="Opportunités" element={<OpportunitesPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="messages/admin" element={<MessagesPage />} />
             <Route path="messages/ai" element={<AiAssistantPage />} />

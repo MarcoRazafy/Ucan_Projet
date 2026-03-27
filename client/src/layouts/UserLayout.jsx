@@ -69,7 +69,6 @@ export default function UserLayout() {
     { to: '/Opportunités', icon: faSearchDollar, label: 'Opportunités' },
     // { to: '/messages', icon: faComments, label: 'Messagerie', badge: unreadMessages },
     { to: '/messages/admin', icon: faEnvelope, label: 'Messages Admin', badge: unreadMessages },
-    { to: '/messages/ai', icon: faComments, label: 'Assistant IA' },
     { to: '/notifications', icon: faBell, label: 'Notifications', badge: unreadNotifications },
     { to: '/account', icon: faUser, label: 'Mon Compte' },
   ];
@@ -117,13 +116,20 @@ export default function UserLayout() {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-gray-100">
-          <div className="bg-[#e71c24]/8 border border-[#e71c24]/20 rounded-lg p-3 text-center mb-3">
+        <div className="p-3 border-t border-gray-100" 
+      
+        >
+          <div className="bg-[#e71c24]/8 border border-[#e71c24]/20 rounded-lg p-3 text-center mb-3"
+            style={
+              
+              {backgroundImage: 'url(/public/fond-chat-boat.png)', backgroundSize: 'cover', backgroundPosition: 'center'}
+            }
+          >
             <p className="text-xs font-semibold text-[#e71c24] mb-0.5">Besoin d'aide ?</p>
-            <p className="text-[11px] text-gray-600 mb-2">Chat avec un conseiller</p>
-            <NavLink to="/message" className="btn-primary text-xs px-3 py-1.5 justify-center w-full relative">
+            <p className="text-[11px] text-gray-600 mb-2">Chat avec IA assistant</p>
+            <NavLink to="/messages/ai" className="btn-primary text-xs px-3 py-1.5 justify-center w-full relative">
               <FontAwesomeIcon icon={faComments} className="text-xs" />
-              Contacter
+              ChatBoat
               {unreadMessages > 0 && (
                 <span className="absolute -top-1 -right-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#E71C24] px-1.5 py-0.5 text-[10px] font-bold text-white">
                   {unreadMessages > 99 ? '99+' : unreadMessages}

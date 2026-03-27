@@ -186,7 +186,7 @@ Je suis l’Assistant IA UCAN. Je peux vous aider sur l’immigration, les étud
       >
         <div className="mb-6 rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
+            <div className='w-full flex flex-col items-center'>
               <h1 className="text-2xl font-bold text-[#1F1F28] md:text-3xl">
                 Assistant IA UCAN
               </h1>
@@ -196,10 +196,8 @@ Je suis l’Assistant IA UCAN. Je peux vous aider sur l’immigration, les étud
               </p>
             </div>
 
-            <div className="flex h-14 w-14 items-center justify-center">
-              <img
-                    className="h-20 transition-transform duration-300 hover:scale-105"
-                    src={loadingGif} alt="loading"/>
+            <div className="flex h-10 w-full items-center justify-center">
+              <img className='h-20' src="/public/fond.png" alt="" />
             </div>
           </div>
         </div>
