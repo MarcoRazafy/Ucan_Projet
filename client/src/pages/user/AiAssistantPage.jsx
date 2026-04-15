@@ -302,9 +302,8 @@ Je suis l’Assistant IA UCAN. Je peux vous aider sur l’immigration, les étud
                     return (
                       <div
                         key={m.id}
-                        className={`flex items-end gap-2 ${
-                          mine ? 'justify-end' : 'justify-start'
-                        }`}
+                        className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'
+                          }`}
                       >
                         {!mine && (
                           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#E71C24] shadow-sm">
@@ -313,16 +312,14 @@ Je suis l’Assistant IA UCAN. Je peux vous aider sur l’immigration, les étud
                         )}
 
                         <div
-                          className={`flex max-w-[82%] flex-col md:max-w-[70%] ${
-                            mine ? 'items-end' : 'items-start'
-                          }`}
+                          className={`flex max-w-[82%] flex-col md:max-w-[70%] ${mine ? 'items-end' : 'items-start'
+                            }`}
                         >
                           <div
-                            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
-                              mine
+                            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${mine
                                 ? 'rounded-br-md bg-[#E71C24] text-white'
                                 : 'rounded-bl-md border border-[#ECECF1] bg-white text-[#1F1F28]'
-                            }`}
+                              }`}
                           >
                             <p className="whitespace-pre-wrap break-words">
                               {m.content}
@@ -330,9 +327,8 @@ Je suis l’Assistant IA UCAN. Je peux vous aider sur l’immigration, les étud
                           </div>
 
                           <div
-                            className={`mt-1 flex items-center gap-2 px-1 text-[11px] ${
-                              mine ? 'justify-end' : 'justify-start'
-                            }`}
+                            className={`mt-1 flex items-center gap-2 px-1 text-[11px] ${mine ? 'justify-end' : 'justify-start'
+                              }`}
                           >
                             <span className="text-[#9CA3AF]">
                               {fmtDateTime(m.created_at)}
@@ -378,6 +374,12 @@ Je suis l’Assistant IA UCAN. Je peux vous aider sur l’immigration, les étud
                   <textarea
                     value={text}
                     onChange={(e) => setText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault(); // Empêche le saut de ligne
+                        send(e); // Appelle la fonction d'envoi
+                      }
+                    }}
                     placeholder="Écrivez votre message..."
                     rows={1}
                     className="max-h-40 min-h-[52px] w-full resize-none rounded-2xl border border-[#ECECF1] bg-[#FAFAFB] px-4 py-3 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24]"

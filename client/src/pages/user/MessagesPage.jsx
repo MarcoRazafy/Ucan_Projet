@@ -72,20 +72,20 @@ export default function MessagesPage() {
   function isReadByUser(m) {
     return Boolean(
       m.is_read_by_user ??
-        m.isReadByUser ??
-        m.read_by_user ??
-        m.readByUser ??
-        false
+      m.isReadByUser ??
+      m.read_by_user ??
+      m.readByUser ??
+      false
     );
   }
 
   function isReadByAdmin(m) {
     return Boolean(
       m.is_read_by_admin ??
-        m.isReadByAdmin ??
-        m.read_by_admin ??
-        m.readByAdmin ??
-        false
+      m.isReadByAdmin ??
+      m.read_by_admin ??
+      m.readByAdmin ??
+      false
     );
   }
 
@@ -121,10 +121,10 @@ export default function MessagesPage() {
       }}
     >
       <div
-      data-aos="zoom-in"
-      data-aos-duration="1200"
-      data-aos-delay="300"
-      data-aos-once="true" className="mx-auto flex max-w-5xl flex-col">
+        data-aos="zoom-in"
+        data-aos-duration="1200"
+        data-aos-delay="300"
+        data-aos-once="true" className="mx-auto flex max-w-5xl flex-col">
         <div className="mb-6 rounded-3xl border border-[#ECECF1] bg-white px-6 py-6 shadow-sm">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
@@ -178,7 +178,7 @@ export default function MessagesPage() {
 
           <div className="flex h-[calc(100%-73px)] flex-col">
             <div className="flex-1 overflow-y-auto px-4 py-5 md:px-6"
-            style={{ backgroundImage: "url('/public/chat-bg.png')", backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain' }}
+              style={{ backgroundImage: "url('/public/chat-bg.png')", backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain' }}
             >
               {loading ? (
                 <div className="flex justify-center py-10">
@@ -202,9 +202,8 @@ export default function MessagesPage() {
                     return (
                       <div
                         key={m.id}
-                        className={`flex items-end gap-2 ${
-                          mine ? 'justify-end' : 'justify-start'
-                        }`}
+                        className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'
+                          }`}
                       >
                         {!mine && (
                           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#E71C24] shadow-sm">
@@ -213,16 +212,14 @@ export default function MessagesPage() {
                         )}
 
                         <div
-                          className={`flex max-w-[82%] flex-col md:max-w-[70%] ${
-                            mine ? 'items-end' : 'items-start'
-                          }`}
+                          className={`flex max-w-[82%] flex-col md:max-w-[70%] ${mine ? 'items-end' : 'items-start'
+                            }`}
                         >
                           <div
-                            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
-                              mine
+                            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${mine
                                 ? 'rounded-br-md bg-[#E71C24] text-white'
                                 : 'rounded-bl-md border border-[#ECECF1] bg-white text-[#1F1F28]'
-                            }`}
+                              }`}
                           >
                             <p className="whitespace-pre-wrap break-words">
                               {m.content}
@@ -230,9 +227,8 @@ export default function MessagesPage() {
                           </div>
 
                           <div
-                            className={`mt-1 flex flex-wrap items-center gap-2 px-1 text-[11px] ${
-                              mine ? 'justify-end' : 'justify-start'
-                            }`}
+                            className={`mt-1 flex flex-wrap items-center gap-2 px-1 text-[11px] ${mine ? 'justify-end' : 'justify-start'
+                              }`}
                           >
                             <span className="text-[#9CA3AF]">
                               {fmtDateTime(m.created_at || m.sent_at)}
@@ -270,6 +266,12 @@ export default function MessagesPage() {
                   <textarea
                     value={text}
                     onChange={(e) => setText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault(); // Empêche le saut de ligne
+                        send(e); // Appelle la fonction d'envoi
+                      }
+                    }}
                     placeholder="Écrivez votre message..."
                     rows={1}
                     className="min-h-[48px] w-full resize-none rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24] focus:bg-white"
