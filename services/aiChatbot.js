@@ -1,112 +1,141 @@
-const DEFAULT_TIMEOUT = 30000;
+const pool = require('../src/config/db');
+const {
+  retrieveRelevantChunks,
+  buildContextFromChunks,
+} = require('./retrievalService');
+const { generateChatReply } = require('./mistralService');
+
+async function getConversationHistory(conversationId, limit = 12) {
+  const result = await pool.query(
+    `
+    SELECT sender_type, content, sent_at
+    FROM ai_message
+    WHERE ai_conversation_id = $1
+    ORDER BY sent_at DESC
+    LIMIT $2
+    `,
+    [conversationId, limit]
+  );
+
+  return result.rows
+    .reverse()
+    .map((row) => ({
+      role: row.sender_type === 'USER' ? 'user' : 'assistant',
+      content: row.content,
+    }));
+}
+
+function isContinuationMessage(message) {
+  const value = String(message || '').trim().toLowerCase();
+
+  return [
+    'continue',
+    'continuer',
+    'poursuis',
+    'poursuivre',
+    'la suite',
+    'suite',
+    'vas-y',
+    'vas y',
+    'continue la suite',
+  ].includes(value);
+}
+
+function extractLastAssistantNumber(history) {
+  const assistantMessages = history
+    .filter((msg) => msg.role === 'assistant')
+    .map((msg) => msg.content)
+    .reverse();
+
+  for (const content of assistantMessages) {
+    const matches = [...String(content).matchAll(/(^|\n)\s*(\d+)\./g)];
+    if (matches.length) {
+      const lastMatch = matches[matches.length - 1];
+      return Number(lastMatch[2]);
+    }
+  }
+
+  return null;
+}
+
+function buildSystemPrompt({ user, context }) {
+  return `
+Tu es l’assistant officiel de UCAN.
+
+Ton rôle est d’aider les utilisateurs sur :
+- l’immigration vers le Canada
+- les études au Canada
+- le travail et les opportunités
+- les services UCAN
+
+Règles obligatoires :
+- Réponds en français clair, naturel, professionnel.
+- Réponds en texte simple, sans markdown.
+- Utilise prioritairement le CONTEXTE documentaire fourni.
+- Si l’information n’est pas dans le contexte, dis clairement :
+  "Je ne trouve pas cette information dans les documents UCAN."
+
+Règles de continuité conversationnelle :
+- Tu dois toujours tenir compte de l’historique récent.
+- Si l’utilisateur écrit "continue", "continuer", "poursuis", "la suite", "vas-y" ou une relance similaire,
+  tu dois reprendre exactement la réponse précédente.
+- Si ta réponse précédente contenait une liste numérotée, tu dois continuer cette même liste avec la numérotation suivante.
+- Tu ne dois pas recommencer depuis le début.
+- Tu ne dois pas changer de structure.
+- Tu ne dois pas reformuler le sujet de façon générale.
+- Tu ne dois pas demander "que dois-je continuer ?" si le message précédent est clair.
+
+Informations utilisateur :
+- Nom : ${user?.name || 'Utilisateur'}
+- Email : ${user?.email || 'Non renseigné'}
+
+CONTEXTE DOCUMENTAIRE :
+${context || 'Aucun contexte documentaire pertinent trouvé.'}
+`.trim();
+}
 
 async function askUcanAssistant({ message, user, conversationId }) {
-  const webhookUrl = process.env.N8N_CHATBOT_WEBHOOK_URL;
-  const apiKey = process.env.N8N_CHATBOT_API_KEY || "";
-  const timeoutMs = Number(process.env.N8N_CHATBOT_TIMEOUT_MS || DEFAULT_TIMEOUT);
+  const cleanMessage = String(message || '').trim();
+  const history = await getConversationHistory(conversationId, 12);
 
-  if (!webhookUrl) {
-    throw new Error("N8N_CHATBOT_WEBHOOK_URL est manquant dans le fichier .env");
-  }
+  const relevantChunks = await retrieveRelevantChunks(cleanMessage, { topK: 4 });
+  const context = buildContextFromChunks(relevantChunks);
 
-  if (!message || !String(message).trim()) {
-    throw new Error("Le message utilisateur est requis");
-  }
+  const systemPrompt = buildSystemPrompt({ user, context });
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const lastAssistantNumber = isContinuationMessage(cleanMessage)
+    ? extractLastAssistantNumber(history)
+    : null;
 
-  try {
-    const payload = {
-      message: String(message).trim(),
-      conversationId: conversationId ?? null,
-      user: user
-        ? {
-            id: user.id ?? null,
-            name: user.name ?? null,
-            email: user.email ?? null,
-          }
-        : null,
-      source: "ucan_platform",
-      timestamp: new Date().toISOString(),
-    };
+  const continuationHint = isContinuationMessage(cleanMessage)
+    ? `L'utilisateur demande de continuer la réponse précédente.
+Tu dois reprendre exactement là où tu t'es arrêté.
+Si la réponse précédente contenait une liste numérotée, continue avec le numéro suivant.
+Ne recommence pas depuis le début.
+Ne change pas de structure.
+${
+  lastAssistantNumber !== null
+    ? `Le dernier numéro déjà utilisé est ${lastAssistantNumber}. Ta prochaine ligne numérotée doit donc commencer par ${lastAssistantNumber + 1}.`
+    : ''
+}`
+    : null;
 
-    const headers = {
-      "Content-Type": "application/json",
-    };
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    ...history,
+    ...(continuationHint ? [{ role: 'system', content: continuationHint }] : []),
+    { role: 'user', content: cleanMessage },
+  ];
 
-    if (apiKey) {
-      headers["x-api-key"] = apiKey;
-    }
+  const reply = await generateChatReply({ messages });
 
-    console.log("=== N8N REQUEST URL ===");
-    console.log(webhookUrl);
-    console.log("=== N8N REQUEST PAYLOAD ===");
-    console.log(JSON.stringify(payload, null, 2));
-
-    const response = await fetch(webhookUrl, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-
-    const contentType = response.headers.get("content-type") || "";
-    const rawText = await response.text();
-
-    console.log("=== N8N RESPONSE STATUS ===");
-    console.log(response.status);
-    console.log("=== N8N RESPONSE CONTENT-TYPE ===");
-    console.log(contentType);
-    console.log("=== N8N RESPONSE RAW TEXT ===");
-    console.log(rawText);
-    console.log("=== RAW TEXT LENGTH ===");
-    console.log(rawText.length);
-    console.log("=== RAW TEXT JSON STRINGIFIED ===");
-    console.log(JSON.stringify(rawText));
-
-    let data = {};
-
-    if (rawText.trim()) {
-      if (contentType.includes("application/json")) {
-        try {
-          data = JSON.parse(rawText);
-        } catch (e) {
-          console.log("JSON parse failed, fallback to plain text");
-          data = { reply: rawText };
-        }
-      } else {
-        data = { reply: rawText };
-      }
-    }
-
-    if (!response.ok) {
-      throw new Error(`Le webhook n8n a répondu avec le statut ${response.status}`);
-    }
-
-    const reply =
-      data?.reply ||
-      data?.response ||
-      data?.output ||
-      data?.answer ||
-      "";
-
-    if (!reply || !String(reply).trim()) {
-      throw new Error("Le webhook n8n n'a renvoyé aucune réponse exploitable");
-    }
-
-    return {
-      reply: String(reply).trim(),
-      raw: data,
-    };
-  } catch (error) {
-    if (error.name === "AbortError") {
-      throw new Error("Le webhook n8n a dépassé le délai d'attente");
-    }
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
+  return {
+    reply,
+    used_context: relevantChunks.map((chunk) => ({
+      fileName: chunk.fileName,
+      score: chunk.score,
+    })),
+  };
 }
 
 module.exports = {
