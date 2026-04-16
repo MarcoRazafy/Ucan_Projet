@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const pool = require('../config/db');
 const { generateToken, authRequired, userOnly } = require('../middleware/auth');
+const { sendRegisterWelcomeEmail } = require('../../services/emailService');
 
 const router = express.Router();
 
@@ -34,29 +35,12 @@ router.post('/register', async (req, res) => {
     const newUser = result.rows[0];
 
     try {
-      if (process.env.N8N_REGISTER_WEBHOOK_URL) {
-        await fetch(process.env.N8N_REGISTER_WEBHOOK_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            event: 'user_registered',
-            source: 'ucan_platform',
-            user: {
-              id: newUser.id,
-              name: newUser.name,
-              email: newUser.email,
-              country: newUser.country,
-              status: newUser.status,
-              created_at: newUser.created_at,
-            },
-          }),
-        });
-      }
-    } catch (n8nError) {
-      console.error('Erreur webhook n8n après inscription :', n8nError.message);
-    }
+          await sendRegisterWelcomeEmail(newUser);
+        } catch (emailError) {
+          console.error("Erreur d'envoi de l'email d'inscription :", emailError);
+        }
+
+    
 
     return res.status(201).json({
       message: "Inscription réussie. En attente d'activation.",
