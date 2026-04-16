@@ -76,7 +76,8 @@ export default function RegisterPage() {
         <div className="relative z-10 flex flex-col justify-between p-12 w-full">
           <div className="my-12">
             <h2 className="text-3xl font-bold mb-6 leading-tight">
-              Accompagner chaque personne<br />vers son projet de vie à l'étranger
+            Transformer vos rêves en projet, <br />
+            et vos projets en réalité.
             </h2>
             <div className="space-y-4">
               {keyValues.map((item, idx) => (
