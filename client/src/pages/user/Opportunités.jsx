@@ -212,6 +212,21 @@ export default function PublicationsPage() {
 
   useEffect(() => {
     load();
+
+    const interval = setInterval(() => {
+      load();
+    }, 100000);
+
+    const handleFocus = () => {
+      load();
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, [load]);
 
   useEffect(() => {

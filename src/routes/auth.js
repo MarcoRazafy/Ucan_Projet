@@ -9,8 +9,12 @@ const router = express.Router();
 router.post('/register', async (req, res) => {
   const { name, email, password, country } = req.body;
 
-  if (!email || !password) {
-    return res.status(400).json({ error: 'Email et mot de passe requis' });
+  if (!name || !email || !password || !country) {
+    return res.status(400).json({ error: 'Tous les champs sont requis' });
+  }
+
+  if (String(password).length < 6) {
+    return res.status(400).json({ error: 'Le mot de passe doit contenir au moins 6 caractères' });
   }
 
   try {
@@ -29,18 +33,16 @@ router.post('/register', async (req, res) => {
       `INSERT INTO app_user (name, email, password_hash, country, status)
        VALUES ($1, $2, $3, $4, 'PENDING')
        RETURNING id, name, email, country, status, created_at`,
-      [name || null, email, hash, country || null]
+      [name, email, hash, country]
     );
 
     const newUser = result.rows[0];
 
     try {
-          await sendRegisterWelcomeEmail(newUser);
-        } catch (emailError) {
-          console.error("Erreur d'envoi de l'email d'inscription :", emailError);
-        }
-
-    
+      await sendRegisterWelcomeEmail(newUser);
+    } catch (emailError) {
+      console.error("Erreur d'envoi de l'email d'inscription :", emailError);
+    }
 
     return res.status(201).json({
       message: "Inscription réussie. En attente d'activation.",

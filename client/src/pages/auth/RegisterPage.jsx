@@ -18,10 +18,173 @@ import {
   faGraduationCap,
   faBriefcase,
   faShieldHeart,
-  faCheckCircle
+  faCheckCircle,
 } from '@fortawesome/free-solid-svg-icons';
 
-const COUNTRIES = [ /* ... même liste que l'original ... */ ];
+const COUNTRIES = [
+  'Afghanistan',
+  'Afrique du Sud',
+  'Albanie',
+  'Algérie',
+  'Allemagne',
+  'Andorre',
+  'Angola',
+  'Arabie saoudite',
+  'Argentine',
+  'Arménie',
+  'Australie',
+  'Autriche',
+  'Azerbaïdjan',
+  'Bahamas',
+  'Bahreïn',
+  'Bangladesh',
+  'Belgique',
+  'Bénin',
+  'Bhoutan',
+  'Biélorussie',
+  'Bolivie',
+  'Bosnie-Herzégovine',
+  'Botswana',
+  'Brésil',
+  'Bulgarie',
+  'Burkina Faso',
+  'Burundi',
+  'Cambodge',
+  'Cameroun',
+  'Canada',
+  'Cap-Vert',
+  'Chili',
+  'Chine',
+  'Chypre',
+  'Colombie',
+  'Comores',
+  'Congo',
+  'Corée du Nord',
+  'Corée du Sud',
+  'Costa Rica',
+  'Côte d’Ivoire',
+  'Croatie',
+  'Cuba',
+  'Danemark',
+  'Djibouti',
+  'Égypte',
+  'Émirats arabes unis',
+  'Équateur',
+  'Érythrée',
+  'Espagne',
+  'Estonie',
+  'Eswatini',
+  'États-Unis',
+  'Éthiopie',
+  'Fidji',
+  'Finlande',
+  'France',
+  'Gabon',
+  'Gambie',
+  'Géorgie',
+  'Ghana',
+  'Grèce',
+  'Guinée',
+  'Guinée-Bissau',
+  'Guinée équatoriale',
+  'Haïti',
+  'Honduras',
+  'Hongrie',
+  'Inde',
+  'Indonésie',
+  'Irak',
+  'Iran',
+  'Irlande',
+  'Islande',
+  'Israël',
+  'Italie',
+  'Jamaïque',
+  'Japon',
+  'Jordanie',
+  'Kazakhstan',
+  'Kenya',
+  'Kirghizistan',
+  'Koweït',
+  'Laos',
+  'Lesotho',
+  'Lettonie',
+  'Liban',
+  'Liberia',
+  'Libye',
+  'Liechtenstein',
+  'Lituanie',
+  'Luxembourg',
+  'Macédoine du Nord',
+  'Madagascar',
+  'Malaisie',
+  'Malawi',
+  'Maldives',
+  'Mali',
+  'Malte',
+  'Maroc',
+  'Maurice',
+  'Mauritanie',
+  'Mexique',
+  'Moldavie',
+  'Monaco',
+  'Mongolie',
+  'Monténégro',
+  'Mozambique',
+  'Namibie',
+  'Népal',
+  'Nicaragua',
+  'Niger',
+  'Nigeria',
+  'Norvège',
+  'Nouvelle-Zélande',
+  'Oman',
+  'Ouganda',
+  'Ouzbékistan',
+  'Pakistan',
+  'Panama',
+  'Paraguay',
+  'Pays-Bas',
+  'Pérou',
+  'Philippines',
+  'Pologne',
+  'Portugal',
+  'Qatar',
+  'République centrafricaine',
+  'République démocratique du Congo',
+  'République dominicaine',
+  'Roumanie',
+  'Royaume-Uni',
+  'Russie',
+  'Rwanda',
+  'Sénégal',
+  'Serbie',
+  'Sierra Leone',
+  'Singapour',
+  'Slovaquie',
+  'Slovénie',
+  'Somalie',
+  'Soudan',
+  'Soudan du Sud',
+  'Sri Lanka',
+  'Suède',
+  'Suisse',
+  'Suriname',
+  'Syrie',
+  'Tadjikistan',
+  'Tanzanie',
+  'Tchad',
+  'Thaïlande',
+  'Togo',
+  'Tunisie',
+  'Turquie',
+  'Ukraine',
+  'Uruguay',
+  'Venezuela',
+  'Vietnam',
+  'Yémen',
+  'Zambie',
+  'Zimbabwe',
+];
 
 export default function RegisterPage() {
   const { registerUser } = useAuth();
@@ -31,6 +194,7 @@ export default function RegisterPage() {
     name: '',
     email: '',
     password: '',
+    confirm_password: '',
     country: '',
   });
 
@@ -38,17 +202,43 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
     setSuccess('');
+
+    if (!COUNTRIES.includes(form.country)) {
+      setError('Veuillez sélectionner un pays valide dans la liste.');
+      return;
+    }
+
+    if (form.password !== form.confirm_password) {
+      setError('Les mots de passe ne correspondent pas.');
+      return;
+    }
+
     setLoading(true);
 
-    const r = await registerUser(form);
+    const payload = {
+      name: form.name,
+      email: form.email,
+      password: form.password,
+      country: form.country,
+    };
+
+    const r = await registerUser(payload);
 
     if (r.ok) {
       setSuccess('Compte créé ! En attente de validation par un administrateur.');
+      setForm({
+        name: '',
+        email: '',
+        password: '',
+        confirm_password: '',
+        country: '',
+      });
       setTimeout(() => navigate('/login'), 2500);
     } else {
       setError(r.data?.error || "Erreur lors de l'inscription");
@@ -57,28 +247,32 @@ export default function RegisterPage() {
     setLoading(false);
   }
 
-  // Valeurs clés pour l'accompagnement (identique à LoginPage)
   const keyValues = [
     { icon: faGlobe, text: 'Mobilité internationale' },
-    { icon: faGraduationCap, text: 'Études à l\'étranger' },
+    { icon: faGraduationCap, text: "Études à l'étranger" },
     { icon: faBriefcase, text: 'Opportunités pro' },
-    { icon: faShieldHeart, text: 'Accompagnement fiable' }
+    { icon: faShieldHeart, text: 'Accompagnement fiable' },
   ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-indigo-50/30 flex relative">
-      {/* Logo en haut à gauche */}
-
-      {/* SECTION GAUCHE - Message & valeurs (cachée sur mobile) */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-[#e71c24]/90 to-[#b01018] text-white">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 800 600\'%3E%3Cpath fill=\'white\' d=\'M150,200 L250,150 L350,180 L400,250 L350,320 L250,300 L180,250 Z M500,100 L600,80 L700,120 L750,200 L680,280 L580,260 L500,200 Z M300,400 L400,370 L480,420 L450,500 L350,520 L280,470 Z\' opacity=\'0.3\'/%3E%3C/svg%3E")', backgroundSize: 'cover' }}></div>
+        <div
+          className="absolute inset-0 opacity-10"
+          style={{
+            backgroundImage:
+              'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 800 600\'%3E%3Cpath fill=\'white\' d=\'M150,200 L250,150 L350,180 L400,250 L350,320 L250,300 L180,250 Z M500,100 L600,80 L700,120 L750,200 L680,280 L580,260 L500,200 Z M300,400 L400,370 L480,420 L450,500 L350,520 L280,470 Z\' opacity=\'0.3\'/%3E%3C/svg%3E")',
+            backgroundSize: 'cover',
+          }}
+        />
 
         <div className="relative z-10 flex flex-col justify-between p-12 w-full">
           <div className="my-12">
             <h2 className="text-3xl font-bold mb-6 leading-tight">
-            Transformer vos rêves en projet, <br />
-            et vos projets en réalité.
+              Transformer vos rêves en projet, <br />
+              et vos projets en réalité.
             </h2>
+
             <div className="space-y-4">
               {keyValues.map((item, idx) => (
                 <div key={idx} className="flex items-center gap-3">
@@ -91,7 +285,9 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <img src="/public/illustration login.png" alt=""
+          <img
+            src="/public/illustration login.png"
+            alt=""
             style={{ position: 'absolute', width: '300px', bottom: '150px', right: '40px' }}
             className="animate-float"
           />
@@ -109,14 +305,11 @@ export default function RegisterPage() {
         </div>
       </div>
 
-      {/* SECTION DROITE - Formulaire d'inscription */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-10">
         <div className="w-full max-w-md">
-          {/* Logo animé (visible sur mobile et desktop car déjà en haut à gauche mais on garde l'animation centrale sur mobile) */}
           <div className="flex justify-center mb-10 animate-float">
-                      <UcanLogo size="md" />
-                    </div>
-          
+            <UcanLogo size="md" />
+          </div>
 
           <style>{`
             @keyframes float {
@@ -139,12 +332,14 @@ export default function RegisterPage() {
             {success && <Alert type="success">{success}</Alert>}
 
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Nom complet et pays côte à côte */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Nom complet</label>
                   <div className="relative">
-                    <FontAwesomeIcon icon={faUser} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <FontAwesomeIcon
+                      icon={faUser}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                    />
                     <input
                       type="text"
                       className="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e71c24]/20 focus:border-[#e71c24] transition-colors"
@@ -159,29 +354,34 @@ export default function RegisterPage() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Pays</label>
                   <div className="relative">
-                    <FontAwesomeIcon icon={faEarthAfrica} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input
-                      list="country-list"
-                      className="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e71c24]/20 focus:border-[#e71c24] transition-colors"
-                      placeholder="Choisir ou rechercher"
+                    <FontAwesomeIcon
+                      icon={faEarthAfrica}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                    />
+                    <select
+                      className="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-[#e71c24]/20 focus:border-[#e71c24] transition-colors"
                       value={form.country}
                       onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
                       required
-                    />
-                    <datalist id="country-list">
+                    >
+                      <option value="">Sélectionnez votre pays</option>
                       {COUNTRIES.map((country) => (
-                        <option key={country} value={country} />
+                        <option key={country} value={country}>
+                          {country}
+                        </option>
                       ))}
-                    </datalist>
+                    </select>
                   </div>
                 </div>
               </div>
 
-              {/* Email */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                 <div className="relative">
-                  <FontAwesomeIcon icon={faEnvelope} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <FontAwesomeIcon
+                    icon={faEnvelope}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
                   <input
                     type="email"
                     className="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e71c24]/20 focus:border-[#e71c24] transition-colors"
@@ -193,13 +393,15 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* Mot de passe avec œil */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
                 <div className="relative">
-                  <FontAwesomeIcon icon={faLock} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <FontAwesomeIcon
+                    icon={faLock}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
                   <input
-                    type={showPassword ? "text" : "password"}
+                    type={showPassword ? 'text' : 'password'}
                     className="w-full pl-10 pr-10 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e71c24]/20 focus:border-[#e71c24] transition-colors"
                     placeholder="••••••••"
                     value={form.password}
@@ -213,6 +415,33 @@ export default function RegisterPage() {
                     tabIndex={-1}
                   >
                     <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Confirmer le mot de passe
+                </label>
+                <div className="relative">
+                  <FontAwesomeIcon
+                    icon={faLock}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    className="w-full pl-10 pr-12 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e71c24]/20 focus:border-[#e71c24] transition-colors"
+                    placeholder="Confirmer votre mot de passe"
+                    value={form.confirm_password}
+                    onChange={(e) => setForm((f) => ({ ...f, confirm_password: e.target.value }))}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((s) => !s)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
                   </button>
                 </div>
               </div>
@@ -237,11 +466,16 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          {/* Badges de confiance */}
           <div className="mt-6 flex flex-wrap justify-center gap-3 text-xs text-gray-400">
-            <span className="flex items-center gap-1"><FontAwesomeIcon icon={faGlobe} className="w-3" /> Données sécurisées</span>
-            <span className="flex items-center gap-1"><FontAwesomeIcon icon={faShieldHeart} className="w-3" /> RGPD</span>
-            <span className="flex items-center gap-1"><FontAwesomeIcon icon={faPlane} className="w-3" /> 30+ destinations</span>
+            <span className="flex items-center gap-1">
+              <FontAwesomeIcon icon={faGlobe} className="w-3" /> Données sécurisées
+            </span>
+            <span className="flex items-center gap-1">
+              <FontAwesomeIcon icon={faShieldHeart} className="w-3" /> RGPD
+            </span>
+            <span className="flex items-center gap-1">
+              <FontAwesomeIcon icon={faPlane} className="w-3" /> 30+ destinations
+            </span>
           </div>
         </div>
       </div>

@@ -40,6 +40,21 @@ export default function MessagesPage() {
 
   useEffect(() => {
     loadMessages();
+
+    const interval = setInterval(() => {
+      loadMessages();
+    }, 4000);
+
+    const handleFocus = () => {
+      loadMessages();
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, [loadMessages]);
 
   useEffect(() => {

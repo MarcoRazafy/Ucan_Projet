@@ -34,11 +34,60 @@ export default function AdminMessagesPage() {
 
   useEffect(() => {
     loadConvs();
+
+    const interval = setInterval(() => {
+      loadConvs();
+    }, 5000);
+
+    const handleFocus = () => {
+      loadConvs();
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, [loadConvs]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+    useEffect(() => {
+      if (!selected?.id) return;
+
+      const loadSelectedMessages = async () => {
+        const r = await adminApi.getConvMessages(selected.id);
+
+        if (r.ok) {
+          setMessages(r.data.messages || []);
+        }
+      };
+
+      loadSelectedMessages();
+
+      const interval = setInterval(() => {
+        loadSelectedMessages();
+      }, 6000);
+
+      const handleFocus = () => {
+        loadSelectedMessages();
+      };
+
+      window.addEventListener('focus', handleFocus);
+
+      return () => {
+        clearInterval(interval);
+        window.removeEventListener('focus', handleFocus);
+      };
+    }, [selected?.id]);
+
+
+
+
+
 
   async function selectConv(conv) {
     setSelected(conv);
