@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
+import { userApi, removeToken } from './services/api';
 
 import { AuthProvider } from './contexts/AuthContext';
 import { UserRoute, AdminRoute } from './routes/ProtectedRoute';
@@ -25,6 +26,7 @@ import AdminMessagesPage from './pages/admin/AdminMessagesPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 
 export default function App() {
+  // AOS
   useEffect(() => {
     AOS.init({
       duration: 1000,
@@ -35,6 +37,50 @@ export default function App() {
 
     return () => {
       window.removeEventListener('load', AOS.refresh);
+    };
+  }, []);
+
+  // Vérification automatique du compte user
+  useEffect(() => {
+    const checkUserAccount = async () => {
+      const isAdminPage = window.location.pathname.startsWith('/admin');
+      if (isAdminPage) return;
+
+      const token = localStorage.getItem('user_token');
+      if (!token) return;
+
+      try {
+        const res = await userApi.me();
+
+        if (!res.ok && (res.status === 401 || res.status === 403)) {
+          removeToken('user');
+
+          if (window.location.pathname !== '/login') {
+            window.location.replace('/login');
+          }
+        }
+      } catch (error) {
+        console.error('Erreur de vérification du compte utilisateur :', error);
+      }
+    };
+
+    checkUserAccount();
+
+    const interval = setInterval(checkUserAccount, 5000);
+
+    const handleForcedLogout = () => {
+      removeToken('user');
+
+      if (window.location.pathname !== '/login') {
+        window.location.replace('/login');
+      }
+    };
+
+    window.addEventListener('ucan:user-forced-logout', handleForcedLogout);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('ucan:user-forced-logout', handleForcedLogout);
     };
   }, []);
 
@@ -73,3 +119,4 @@ export default function App() {
     </AuthProvider>
   );
 }
+

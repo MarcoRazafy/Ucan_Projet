@@ -23,6 +23,8 @@ export default function MessagesPage() {
   const [error, setError] = useState('');
   const bottomRef = useRef(null);
 
+  
+
   const loadMessages = useCallback(async () => {
     const r = await userApi.getMessages();
 

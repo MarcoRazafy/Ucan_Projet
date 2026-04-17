@@ -51,10 +51,12 @@ export const userApi = {
   getNotificationsUnreadCount: () => api.get('/user/notifications/unread-count', 'user'),
   readNotification: (id) => api.patch(`/user/notifications/${id}/read`, {}, 'user'),
   readAllNotifications: () => api.patch('/user/notifications/read-all', {}, 'user'),
-
+  
 
   getAccount: () => api.get('/user/account', 'user'),
   updateAccount: (body) => api.patch('/user/account', body, 'user'),
+
+
 
 };
 
@@ -63,6 +65,20 @@ export const adminApi = {
     api.get(`/admin/conversations?${params.toString()}`, 'admin'),
   getConvMessages: (id) => api.get(`/admin/conversations/${id}/messages`, 'admin'),
   replyMessage: (id, body) => api.post(`/admin/conversations/${id}/messages`, body, 'admin'),
+
+  getUsers: (params = new URLSearchParams()) =>
+    api.get(`/admin/users?${params.toString()}`, 'admin'),
+
+  getUserStats: () => api.get('/admin/users/stats', 'admin'),
+
+  activateUser: (id, durationDays) =>
+    api.patch(`/admin/users/${id}/activate`, { duration_days: durationDays }, 'admin'),
+
+  suspendUser: (id) =>
+    api.patch(`/admin/users/${id}/suspend`, {}, 'admin'),
+
+  deleteUser: (id) =>
+    api.delete(`/admin/users/${id}`, 'admin'),
 
   getPublications: (params = new URLSearchParams()) =>
     api.get(`/admin/publications?${params.toString()}`, 'admin'),

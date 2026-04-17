@@ -78,6 +78,28 @@ router.post('/login', async (req, res) => {
       return res.status(403).json({ error: 'Compte suspendu' });
     }
 
+        if (
+      user.status === 'ACTIVE' &&
+      user.subscription_expires_at &&
+      new Date(user.subscription_expires_at) < new Date()
+    ) {
+      await pool.query(
+        `UPDATE app_user
+         SET status = 'SUSPENDED',
+             subscription_expires_at = NULL,
+             updated_at = now()
+         WHERE id = $1`,
+        [user.id]
+      );
+
+      return res.status(403).json({
+        error: 'Compte expiré. Veuillez contacter l’administrateur.',
+      });
+    }
+
+
+
+
     const token = generateToken({
       id: user.id,
       email: user.email,

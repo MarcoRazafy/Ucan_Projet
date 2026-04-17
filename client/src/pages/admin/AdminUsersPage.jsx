@@ -316,10 +316,22 @@ export default function AdminUsersPage() {
 
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap gap-2 min-w-[220px]">
-                          {u.status === 'PENDING' && (
+                          {u.status !== 'ACTIVE' && u.status !== 'DELETED' && (
                             <button
                               className="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700 transition"
-                              onClick={() => doAction(() => adminApi.activateUser(u.id))}
+                              onClick={() => {
+                                const value = window.prompt("Durée d'activation en jours (1 à 365)", "30");
+                                if (value === null) return;
+
+                                const duration = Number(value);
+
+                                if (!Number.isInteger(duration) || duration < 1 || duration > 365) {
+                                  setActionErr("Veuillez saisir un nombre de jours entre 1 et 365.");
+                                  return;
+                                }
+
+                                doAction(() => adminApi.activateUser(u.id, duration));
+                              }}
                             >
                               Activer
                             </button>
@@ -327,19 +339,10 @@ export default function AdminUsersPage() {
 
                           {u.status === 'ACTIVE' && (
                             <button
-                              className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-600 transition"
+                              className="rounded-lg bg-slate-700 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition"
                               onClick={() => doAction(() => adminApi.suspendUser(u.id))}
                             >
-                              Suspendre
-                            </button>
-                          )}
-
-                          {u.status === 'SUSPENDED' && (
-                            <button
-                              className="rounded-lg bg-[#E71C24] px-3 py-2 text-xs font-semibold text-white hover:bg-[#BF1F25] transition"
-                              onClick={() => doAction(() => adminApi.reactivateUser(u.id))}
-                            >
-                              Réactiver
+                              Désactiver
                             </button>
                           )}
 

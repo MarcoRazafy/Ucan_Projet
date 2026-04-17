@@ -75,16 +75,31 @@ router.get('/:id', ...guard, async (req, res) => {
   }
 });
 
+
 router.patch('/:id/activate', ...guard, async (req, res) => {
+  const rawDuration = Number(req.body?.duration_days);
+  const durationDays = Number.isInteger(rawDuration) ? rawDuration : 30;
+
+  if (durationDays < 1 || durationDays > 365) {
+    return res.status(400).json({ error: 'La durée doit être comprise entre 1 et 365 jours' });
+  }
+
   try {
     const result = await pool.query(
       `UPDATE app_user
-       SET status = 'ACTIVE', activated_at = now(), subscription_expires_at = now() + INTERVAL '30 days', updated_at = now()
+       SET status = 'ACTIVE',
+           activated_at = now(),
+           subscription_expires_at = now() + ($2 * INTERVAL '1 day'),
+           updated_at = now()
        WHERE id = $1 AND status != 'DELETED'
        RETURNING id, name, email, status, activated_at, subscription_expires_at`,
-      [req.params.id]
+      [req.params.id, durationDays]
     );
-    if (!result.rows[0]) return res.status(404).json({ error: 'Utilisateur introuvable' });
+
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Utilisateur introuvable' });
+    }
+
     res.json(result.rows[0]);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -94,32 +109,27 @@ router.patch('/:id/activate', ...guard, async (req, res) => {
 router.patch('/:id/suspend', ...guard, async (req, res) => {
   try {
     const result = await pool.query(
-      `UPDATE app_user SET status = 'SUSPENDED', updated_at = now()
+      `UPDATE app_user
+       SET status = 'SUSPENDED',
+           subscription_expires_at = NULL,
+           updated_at = now()
        WHERE id = $1 AND status != 'DELETED'
-       RETURNING id, name, email, status`,
+       RETURNING id, name, email, status, subscription_expires_at`,
       [req.params.id]
     );
-    if (!result.rows[0]) return res.status(404).json({ error: 'Utilisateur introuvable' });
+
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Utilisateur introuvable' });
+    }
+
     res.json(result.rows[0]);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-router.patch('/:id/reactivate', ...guard, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `UPDATE app_user SET status = 'ACTIVE', updated_at = now()
-       WHERE id = $1 AND status != 'DELETED'
-       RETURNING id, name, email, status, subscription_expires_at`,
-      [req.params.id]
-    );
-    if (!result.rows[0]) return res.status(404).json({ error: 'Utilisateur introuvable' });
-    res.json(result.rows[0]);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+
+
 
 router.delete('/:id', ...guard, async (req, res) => {
   try {
