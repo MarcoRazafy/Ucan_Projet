@@ -170,8 +170,13 @@ function PublicationCard({ publication }) {
           {fmtDate(publication.created_at)}
         </div>
 
+1        
         <a
-          href={`/user/publications/${publication.id}`}
+          href={
+            publication.category === 'IMMIGRATION' || publication.category === 'ETUDE'
+              ? `/publications/`
+              : `/Opportunités/`
+          }
           className="inline-flex h-[44px] w-[160px] items-center justify-center rounded-2xl border border-[#E71C24] px-5 text-sm font-semibold text-[#E71C24] transition hover:bg-[#E71C24] hover:text-white"
         >
           Voir plus
@@ -538,7 +543,7 @@ export default function UserDashboardPage() {
                 </h2>
 
                 <a
-                  href="/publications"
+                  href="/Opportunités"
                   className="inline-flex items-center gap-3 text-[1rem] font-semibold text-[#E71C24] transition hover:text-[#BF1F25]"
                 >
                   Voir toutes les offres
