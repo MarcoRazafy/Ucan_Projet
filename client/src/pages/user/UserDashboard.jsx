@@ -41,7 +41,7 @@ const quickCards = [
     description: 'Prochains événements',
     buttonText: "S’inscrire",
     icon: faVideo,
-    to: ''
+    to: '/webinaire'
   },
 ];
 
@@ -221,12 +221,12 @@ function WebinarCard({ webinarLink }) {
 
             <div className="flex items-center gap-3 text-base text-white/90">
               <FontAwesomeIcon icon={faCalendarDays} className="text-sm" />
-              <span>Prochain événement UCAN</span>
+              <span>Prochain événement UCAN(aucun événement)</span>
             </div>
           </div>
 
           <a
-            href={webinarLink || '#'}
+            href="/webinaire"
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-[50px] w-[180px] items-center justify-center gap-3 rounded-2xl bg-white px-5 text-base font-bold text-[#E71C24] transition hover:scale-[1.02] hover:bg-[#FFF5F5]"
@@ -260,62 +260,62 @@ function ConsultationCard({ consultationLink }) {
       data-aos-duration="1200"
       data-aos-delay="300"
       data-aos-once="true"
-      className="w-full rounded-[24px] border border-[#ECECF1] bg-white p-0 shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
+      className="w-full rounded-[24px] border border-[#ECECF1] bg-white p-0 shadow-[0_8px_24px_rgba(0,0,0,0.05)]"
+    >
       <div className="px-6 pt-6">
-        {/* Header */}
         <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl  text-[#E71C24]">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl text-[#E71C24]">
             <FontAwesomeIcon icon={faCalendarCheck} className="text-xl" />
           </div>
 
           <h3 className="text-[1.2rem] font-bold leading-tight text-[#1F1F28]">
-            Prochaine Consultation
+            Analyse de votre projet Canada
           </h3>
         </div>
 
         <div className="mt-5 h-px w-full bg-[#ECECF1]" />
       </div>
 
-      {/* Content */}
       <div className="px-6 pb-6 pt-5">
         <div className="flex flex-col gap-5">
-          {/* Date + badge */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-3 text-[#1F1F28]">
-              <FontAwesomeIcon icon={faCalendarDays} className="text-[#E71C24] text-lg" />
+              <FontAwesomeIcon
+                icon={faCalendarDays}
+                className="text-lg text-[#E71C24]"
+              />
               <span className="text-[1.15rem] font-semibold">
-                Vendredi 22 Avril 2025
+                Limite non définie
               </span>
             </div>
 
-            <span className="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-700">
-              Confirmée
+            <span className="inline-flex items-center rounded-full bg-[#DCFCE7] px-3 py-1 text-sm font-semibold text-[#15803D]">
+              À compléter
             </span>
           </div>
 
-          {/* Time */}
-          <div className="text-[1rem] font-semibold text-[#1F1F28]">
-            15h00 - 16h00 (Zoom)
+          <div className="text-[1rem] font-medium leading-7 text-[#4B5563]">
+            Remplissez ce formulaire pour nous permettre de mieux comprendre
+            votre projet d’immigration, d’études ou de travail au Canada.
           </div>
 
-          {/* CTA + Image */}
           <div className="flex flex-col items-center">
             <div className="flex h-[120px] w-[150px] items-end justify-end">
               <img
-                src="/public/image2.png"
-                alt="Illustration consultation"
+                src="/image2.png"
+                alt="Illustration analyse de projet"
                 className="h-full w-full object-contain"
               />
             </div>
+
             <a
               href={consultationLink || '#'}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-[50px] w-[200px] items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[#C9151C] to-[#FF2430] px-6 text-[.8rem] font-semibold text-white shadow-[0_10px_22px_rgba(231,28,36,0.22)] transition-all duration-300 hover:scale-[1.02]"
+              className="inline-flex h-[50px] w-[220px] items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[#C9151C] to-[#FF2430] px-6 text-[.9rem] font-semibold text-white shadow-[0_10px_22px_rgba(231,28,36,0.22)] transition-all duration-300 hover:scale-[1.02]"
             >
-              Voir détails
+              Remplir le formulaire
             </a>
-
           </div>
         </div>
       </div>

@@ -15,6 +15,7 @@ import UserDashboard from './pages/user/UserDashboard';
 import PublicationsPage from './pages/user/PublicationsPage';
 import OpportunitesPage from './pages/user/Opportunités';
 import NotificationsPage from './pages/user/NotificationsPage';
+import WebinairePage from './pages/user/webinaire';
 import MessagesPage from './pages/user/MessagesPage';
 import AiAssistantPage from './pages/user/AiAssistantPage';
 import About from './pages/user/about';
@@ -102,6 +103,7 @@ export default function App() {
             <Route path="messages/ai" element={<AiAssistantPage />} />
             <Route path="about" element={<About />} />
             <Route path="account" element={<AccountPage />} />
+            <Route path="webinaire" element={<WebinairePage />} />
           </Route>
 
           <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
