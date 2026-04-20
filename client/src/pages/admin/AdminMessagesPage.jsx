@@ -376,37 +376,43 @@ export default function AdminMessagesPage() {
 
                 {/* Reply form */}
                 <form
-                  onSubmit={sendReply}
-                  className="border-t border-[#ECECF1] bg-white px-4 py-4 md:px-5"
-                >
-                  <div className="flex items-end gap-3">
-                    <div className="flex-1">
-                      <textarea
-                        value={reply}
-                        onChange={(e) => setReply(e.target.value)}
-                        placeholder="Écrire une réponse..."
-                        rows={2}
-                        disabled={sending}
-                        className="w-full resize-none rounded-2xl border border-[#E5E7EB] bg-[#FCFCFD] px-4 py-3 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24]"
-                      />
-                    </div>
+  onSubmit={sendReply}
+  className="border-t border-[#ECECF1] bg-white px-4 py-4 md:px-5"
+>
+  <div className="flex items-center gap-3">
+    <div className="flex-1">
+      <textarea
+        value={reply}
+        onChange={(e) => setReply(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault(); // Empêche le saut de ligne
+            sendReply(e); // Appelle la fonction d'envoi
+          }
+        }}
+        placeholder="Écrire une réponse..."
+        rows={2}
+        disabled={sending}
+        className="w-full resize-none rounded-2xl border border-[#E5E7EB] bg-[#FCFCFD] px-4 py-3 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24]"
+      />
+    </div>
 
-                    <button
-                      type="submit"
-                      disabled={sending || !reply.trim()}
-                      className="inline-flex h-[50px] items-center gap-2 rounded-2xl bg-[#E71C24] px-5 text-sm font-semibold text-white transition hover:bg-[#BF1F25] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {sending ? (
-                        <Spinner size="sm" />
-                      ) : (
-                        <>
-                          <FontAwesomeIcon icon={faPaperPlane} />
-                          Envoyer
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </form>
+    <button
+      type="submit"
+      disabled={sending || !reply.trim()}
+      className="inline-flex h-[50px] items-center gap-2 rounded-2xl bg-[#E71C24] px-5 text-sm font-semibold text-white transition hover:bg-[#BF1F25] disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {sending ? (
+        <Spinner size="sm" />
+      ) : (
+        <>
+          <FontAwesomeIcon icon={faPaperPlane} />
+          Envoyer
+        </>
+      )}
+    </button>
+  </div>
+</form>
               </>
             )}
           </div>

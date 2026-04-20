@@ -278,7 +278,7 @@ export default function MessagesPage() {
               onSubmit={send}
               className="border-t border-[#ECECF1] bg-white px-4 py-4 md:px-5"
             >
-              <div className="flex items-end gap-3">
+              <div className="flex items-start gap-3">
                 <div className="flex-1">
                   <textarea
                     value={text}

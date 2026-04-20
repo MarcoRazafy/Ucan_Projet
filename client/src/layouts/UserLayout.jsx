@@ -153,7 +153,7 @@ export default function UserLayout() {
             {[
               { label: 'Guides', to: '/publications' },
               { label: 'Jobs', to: '/Opportunités' },
-              { label: 'Webinaires', to: '/#' },  
+              { label: 'Webinaires', to: '/webinaire' },  
               { label: 'À propos', to: '/about' },
             ].map(({ label, to }) => (
               <NavLink
@@ -186,7 +186,7 @@ export default function UserLayout() {
             </NavLink>
 
             <NavLink
-              to="/messages"
+              to="/messages/admin"
               className="relative p-2 rounded-lg hover:bg-[#e71c24]/5 text-gray-500 hover:text-[#e71c24] transition-all duration-200"
             >
               <FontAwesomeIcon icon={faEnvelope} />
