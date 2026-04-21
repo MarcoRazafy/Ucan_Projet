@@ -21,9 +21,12 @@ export default function NotificationsPage() {
         );
 
         setNotifications(filtered);
+      } else {
+        setNotifications([]);
       }
     } catch (err) {
       console.error(err);
+      setNotifications([]);
     } finally {
       setLoading(false);
     }
@@ -32,7 +35,9 @@ export default function NotificationsPage() {
   async function markAllAsRead() {
     try {
       await userApi.readAllNotifications();
-      loadNotifications();
+      setNotifications((prev) =>
+        prev.map((n) => ({ ...n, is_read: true }))
+      );
     } catch (err) {
       console.error(err);
     }
@@ -41,7 +46,11 @@ export default function NotificationsPage() {
   async function markAsRead(id) {
     try {
       await userApi.readNotification(id);
-      loadNotifications();
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.id === id ? { ...n, is_read: true } : n
+        )
+      );
     } catch (err) {
       console.error(err);
     }
@@ -60,7 +69,6 @@ export default function NotificationsPage() {
 
   return (
     <div className="p-6">
-      {/* HEADER */}
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <FontAwesomeIcon icon={faBell} className="text-xl text-[#E71C24]" />
@@ -68,15 +76,13 @@ export default function NotificationsPage() {
             Notifications
           </h1>
 
-          {/* COUNT */}
           {unreadCount > 0 && (
-            <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">
+            <span className="rounded-full bg-red-500 px-2 py-1 text-xs text-white">
               {unreadCount}
             </span>
           )}
         </div>
 
-        {/* MARK ALL */}
         {notifications.length > 0 && (
           <button
             onClick={markAllAsRead}
@@ -87,8 +93,7 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      {/* LIST */}
-      <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
         {loading ? (
           <div className="p-6 text-center text-gray-500">
             Chargement...
@@ -102,34 +107,31 @@ export default function NotificationsPage() {
             {notifications.map((notif) => (
               <div
                 key={notif.id}
-                onClick={() => markAsRead(notif.id)}
-                className={`flex items-start gap-4 p-5 cursor-pointer transition ${
+                onClick={() => !notif.is_read && markAsRead(notif.id)}
+                className={`flex cursor-pointer items-start gap-4 p-5 transition ${
                   !notif.is_read ? "bg-red-50" : "hover:bg-gray-50"
                 }`}
               >
-                {/* ICON */}
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-[#E71C24]">
                   <FontAwesomeIcon icon={faBookOpen} />
                 </div>
 
-                {/* CONTENT */}
                 <div className="flex-1">
                   <div className="font-semibold text-[#1F1F28]">
                     Nouvelle publication disponible
                   </div>
 
-                  <div className="text-sm text-gray-600 mt-1">
+                  <div className="mt-1 text-sm text-gray-600">
                     {notif.title || "Un nouveau contenu est disponible sur UCAN"}
                   </div>
 
-                  <div className="text-xs text-gray-400 mt-2">
+                  <div className="mt-2 text-xs text-gray-400">
                     {formatDate(notif.created_at)}
                   </div>
                 </div>
 
-                {/* DOT */}
                 {!notif.is_read && (
-                  <div className="h-2 w-2 rounded-full bg-red-500 mt-2"></div>
+                  <div className="mt-2 h-2 w-2 rounded-full bg-red-500"></div>
                 )}
               </div>
             ))}
