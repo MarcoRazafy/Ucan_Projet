@@ -6,6 +6,17 @@ const { sendRegisterWelcomeEmail } = require('../../services/emailService');
 
 const router = express.Router();
 
+async function suspendIfExpired(userId) {
+  await pool.query(
+    `UPDATE app_user
+     SET status = 'SUSPENDED',
+         subscription_expires_at = NULL,
+         updated_at = now()
+     WHERE id = $1`,
+    [userId]
+  );
+}
+
 router.post('/register', async (req, res) => {
   const { name, email, password, country } = req.body;
 
@@ -30,9 +41,27 @@ router.post('/register', async (req, res) => {
     const hash = await bcrypt.hash(password, 10);
 
     const result = await pool.query(
-      `INSERT INTO app_user (name, email, password_hash, country, status)
-       VALUES ($1, $2, $3, $4, 'PENDING')
-       RETURNING id, name, email, country, status, created_at`,
+      `INSERT INTO app_user (
+        name,
+        email,
+        password_hash,
+        country,
+        status,
+        activated_at,
+        subscription_expires_at,
+        updated_at
+      )
+      VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        'ACTIVE',
+        now(),
+        now() + INTERVAL '1 day',
+        now()
+      )
+      RETURNING id, name, email, country, status, activated_at, subscription_expires_at, created_at`,
       [name, email, hash, country]
     );
 
@@ -45,7 +74,7 @@ router.post('/register', async (req, res) => {
     }
 
     return res.status(201).json({
-      message: "Inscription réussie. En attente d'activation.",
+      message: "Inscription réussie. Votre compte est activé pour 1 jour.",
       user: newUser,
     });
   } catch (err) {
@@ -80,27 +109,17 @@ router.post('/login', async (req, res) => {
       return res.status(403).json({ error: 'Compte suspendu' });
     }
 
-        if (
+    if (
       user.status === 'ACTIVE' &&
       user.subscription_expires_at &&
       new Date(user.subscription_expires_at) < new Date()
     ) {
-      await pool.query(
-        `UPDATE app_user
-         SET status = 'SUSPENDED',
-             subscription_expires_at = NULL,
-             updated_at = now()
-         WHERE id = $1`,
-        [user.id]
-      );
+      await suspendIfExpired(user.id);
 
       return res.status(403).json({
         error: 'Compte expiré. Veuillez contacter l’administrateur.',
       });
     }
-
-
-
 
     const token = generateToken({
       id: user.id,
@@ -133,15 +152,35 @@ router.post('/logout', authRequired, userOnly, (_req, res) => {
 router.get('/me', authRequired, userOnly, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, name, email, country, status, activated_at, subscription_expires_at, created_at FROM app_user WHERE id = $1',
+      `SELECT id, name, email, country, status, activated_at, subscription_expires_at, created_at
+       FROM app_user
+       WHERE id = $1`,
       [req.auth.id]
     );
 
-    if (!result.rows[0]) {
+    const user = result.rows[0];
+
+    if (!user) {
       return res.status(404).json({ error: 'Utilisateur introuvable' });
     }
 
-    return res.json(result.rows[0]);
+    if (user.status === 'SUSPENDED') {
+      return res.status(403).json({ error: 'Compte suspendu' });
+    }
+
+    if (
+      user.status === 'ACTIVE' &&
+      user.subscription_expires_at &&
+      new Date(user.subscription_expires_at) < new Date()
+    ) {
+      await suspendIfExpired(user.id);
+
+      return res.status(403).json({
+        error: 'Compte expiré. Veuillez contacter l’administrateur.',
+      });
+    }
+
+    return res.json(user);
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }

@@ -27,7 +27,7 @@ async function sendRegisterWelcomeEmail(user) {
         <p>Bienvenue sur <strong>UCAN</strong>.</p>
         <p>Votre inscription a bien été enregistrée.</p>
         <p>Veuillez consulter le document joint. Il contient des informations importantes pour bien démarrer sur la plateforme.</p>
-        <p>Nous vous invitons également à vous abonner pour profiter pleinement des services UCAN.</p>
+        <p>Nous vous invitons également à vous abonner après avoir profité de cet abonnement gratuit de une journée pour profiter pleinement des services UCAN.</p>
         <br />
         <p>Cordialement,</p>
         <p><strong>L’équipe UCAN</strong></p>

@@ -231,7 +231,7 @@ export default function RegisterPage() {
     const r = await registerUser(payload);
 
     if (r.ok) {
-      setSuccess('Compte créé ! En attente de validation par un administrateur.');
+      setSuccess('Compte créé ! Votre accès est activé pour 1 jour.');
       setForm({
         name: '',
         email: '',
