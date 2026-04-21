@@ -144,3 +144,7 @@
     @apply text-sm text-gray-500;
   }
 }
+
+#message-section {
+  height: calc(92vh);
+}
