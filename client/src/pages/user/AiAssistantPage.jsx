@@ -19,8 +19,6 @@ import {
   faChevronLeft,
 } from '@fortawesome/free-solid-svg-icons';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 function fmtDateTime(value) {
   if (!value) return '';
   const d = new Date(value);
@@ -63,59 +61,104 @@ function buildWelcome(userName) {
   return {
     id: 'welcome',
     role: 'assistant',
-    content: `Bonjour${userName ? ` ${userName}` : ''} 👋\nJe suis l'Assistant IA UCAN. Je peux vous aider sur l'immigration, les études, les emplois et les services UCAN.`,
+    content: `Bonjour${userName ? ` ${userName}` : ''} 👋
+Je suis l'Assistant IA UCAN. Je peux vous aider sur l'immigration, les études, les emplois et les services UCAN.`,
     created_at: new Date().toISOString(),
   };
 }
 
-// ─── ConversationItem ─────────────────────────────────────────────────────────
+function getConversationTitle(conv) {
+  const raw = String(conv?.title || '').trim();
+  return raw || 'Nouveau chat';
+}
 
-function ConversationItem({ conv, isActive, onSelect, onDelete, onRename }) {
+function shouldUseAutoTitle(conv) {
+  const title = String(conv?.title || '').trim();
+  return !title || title === 'Nouveau chat';
+}
+
+function buildAutoTitle(content) {
+  const text = String(content || '').trim();
+  if (!text) return 'Nouveau chat';
+  return text.slice(0, 60) + (text.length > 60 ? '…' : '');
+}
+
+function ConversationItem({
+  conv,
+  isActive,
+  onSelect,
+  onDelete,
+  onRename,
+}) {
   const [editing, setEditing] = useState(false);
-  const [editVal, setEditVal] = useState(conv.title || 'Nouvelle conversation');
+  const [editVal, setEditVal] = useState(getConversationTitle(conv));
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    setEditVal(getConversationTitle(conv));
+  }, [conv.title]);
 
   useEffect(() => {
     if (editing) inputRef.current?.focus();
   }, [editing]);
 
-  function handleRename() {
+  function submitRename() {
     const trimmed = editVal.trim();
-    if (trimmed && trimmed !== (conv.title || '')) {
+    if (!trimmed) {
+      setEditing(false);
+      setEditVal(getConversationTitle(conv));
+      return;
+    }
+
+    if (trimmed !== getConversationTitle(conv)) {
       onRename(conv.id, trimmed);
     }
+
     setEditing(false);
   }
 
   return (
     <div
-      onClick={() => !editing && onSelect(conv)}
+      onClick={() => {
+        if (!editing) onSelect(conv);
+      }}
       className={`group relative flex cursor-pointer flex-col gap-1 rounded-2xl px-4 py-3 transition-all ${
         isActive
           ? 'bg-[#E71C24] text-white shadow-md'
-          : 'hover:bg-[#F8F8FA] text-[#374151]'
+          : 'text-[#374151] hover:bg-[#F8F8FA]'
       }`}
     >
       {editing ? (
-        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="flex items-center gap-2"
+          onClick={(e) => e.stopPropagation()}
+        >
           <input
             ref={inputRef}
             value={editVal}
             onChange={(e) => setEditVal(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') handleRename();
-              if (e.key === 'Escape') setEditing(false);
+              if (e.key === 'Enter') submitRename();
+              if (e.key === 'Escape') {
+                setEditing(false);
+                setEditVal(getConversationTitle(conv));
+              }
             }}
-            className="flex-1 min-w-0 rounded-lg border border-[#E71C24] bg-white px-2 py-1 text-xs text-[#1F1F28] outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-[#E71C24] bg-white px-2 py-1 text-xs text-[#1F1F28] outline-none"
           />
           <button
-            onClick={handleRename}
+            type="button"
+            onClick={submitRename}
             className="shrink-0 text-green-600 hover:text-green-700"
           >
             <FontAwesomeIcon icon={faCheck} className="text-xs" />
           </button>
           <button
-            onClick={() => setEditing(false)}
+            type="button"
+            onClick={() => {
+              setEditing(false);
+              setEditVal(getConversationTitle(conv));
+            }}
             className="shrink-0 text-[#9CA3AF] hover:text-[#374151]"
           >
             <FontAwesomeIcon icon={faTimes} className="text-xs" />
@@ -124,35 +167,47 @@ function ConversationItem({ conv, isActive, onSelect, onDelete, onRename }) {
       ) : (
         <>
           <div className="flex items-start justify-between gap-2">
-            <span className={`truncate text-sm font-medium leading-snug ${isActive ? 'text-white' : 'text-[#1F1F28]'}`}>
-              {conv.title || 'Nouvelle conversation'}
+            <span
+              className={`truncate text-sm font-medium leading-snug ${
+                isActive ? 'text-white' : 'text-[#1F1F28]'
+              }`}
+            >
+              {getConversationTitle(conv)}
             </span>
 
-            {/* Unread badge */}
-            {!isActive && conv.unread_count > 0 && (
-              <span className="shrink-0 rounded-full bg-[#E71C24] px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
+            {!isActive && Number(conv.unread_count || 0) > 0 ? (
+              <span className="shrink-0 rounded-full bg-[#E71C24] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
                 {conv.unread_count}
               </span>
-            )}
+            ) : null}
           </div>
 
-          {conv.last_message && (
-            <p className={`truncate text-xs leading-snug ${isActive ? 'text-red-100' : 'text-[#9CA3AF]'}`}>
+          {conv.last_message ? (
+            <p
+              className={`truncate text-xs leading-snug ${
+                isActive ? 'text-red-100' : 'text-[#9CA3AF]'
+              }`}
+            >
               {conv.last_message}
             </p>
-          )}
+          ) : null}
 
           <span className={`text-[10px] ${isActive ? 'text-red-200' : 'text-[#C4C4CC]'}`}>
-            {fmtRelative(conv.updated_at)}
+            {fmtRelative(conv.updated_at || conv.created_at)}
           </span>
 
-          {/* Action buttons */}
           <div
-            className={`absolute right-2 top-2 hidden items-center gap-1 group-hover:flex ${isActive ? 'flex' : ''}`}
+            className={`absolute right-2 top-2 hidden items-center gap-1 group-hover:flex ${
+              isActive ? 'flex' : ''
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <button
-              onClick={() => { setEditVal(conv.title || ''); setEditing(true); }}
+              type="button"
+              onClick={() => {
+                setEditVal(getConversationTitle(conv));
+                setEditing(true);
+              }}
               className={`rounded-lg p-1.5 transition ${
                 isActive
                   ? 'text-red-200 hover:bg-red-700 hover:text-white'
@@ -162,7 +217,9 @@ function ConversationItem({ conv, isActive, onSelect, onDelete, onRename }) {
             >
               <FontAwesomeIcon icon={faPencil} className="text-[10px]" />
             </button>
+
             <button
+              type="button"
               onClick={() => onDelete(conv.id)}
               className={`rounded-lg p-1.5 transition ${
                 isActive
@@ -180,8 +237,6 @@ function ConversationItem({ conv, isActive, onSelect, onDelete, onRename }) {
   );
 }
 
-// ─── Main Component ───────────────────────────────────────────────────────────
-
 export default function AiAssistantPage() {
   const { user } = useAuth();
   const bottomRef = useRef(null);
@@ -193,93 +248,135 @@ export default function AiAssistantPage() {
 
   const [loadingConvs, setLoadingConvs] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
-  const [sending, setSending] = useState(false);
   const [creatingConv, setCreatingConv] = useState(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-
-  // Mobile sidebar toggle
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // ── Scroll to bottom ─────────────────────────────────────────────────────
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, sending]);
 
-  // ── Load conversations on mount ──────────────────────────────────────────
-  useEffect(() => {
-    loadConversations();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const selectConversation = useCallback(
+    async (conv) => {
+      if (!conv?.id) return;
 
-  // ── Load conversations list ──────────────────────────────────────────────
-  async function loadConversations() {
+      setActiveConv(conv);
+      setSidebarOpen(false);
+      setLoadingMsgs(true);
+      setError('');
+
+      try {
+        const r = await userApi.getAiMessages(conv.id);
+
+        if (!r.ok) {
+          setMessages([buildWelcome(user?.name)]);
+          setError(r.data?.error || 'Impossible de charger les messages');
+          return;
+        }
+
+        const dbMessages = Array.isArray(r.data?.messages)
+          ? r.data.messages.map(normalizeDbMessage)
+          : [];
+
+        setMessages(dbMessages.length ? dbMessages : [buildWelcome(user?.name)]);
+
+        setConversations((prev) =>
+          prev.map((c) =>
+            Number(c.id) === Number(conv.id)
+              ? { ...c, unread_count: 0 }
+              : c
+          )
+        );
+      } catch {
+        setMessages([buildWelcome(user?.name)]);
+        setError('Impossible de charger les messages');
+      } finally {
+        setLoadingMsgs(false);
+      }
+    },
+    [user]
+  );
+
+  async function loadConversations(preferredId = null) {
     setLoadingConvs(true);
     setError('');
+
     try {
       const r = await userApi.getAiConversations();
-      if (r.ok) {
-        const convs = r.data?.conversations || [];
-        setConversations(convs);
-        // Auto-select the most recent conversation if none active
-        if (convs.length > 0 && !activeConv) {
-          await selectConversation(convs[0]);
-        } else if (convs.length === 0) {
-          setMessages([buildWelcome(user?.name)]);
-        }
-      } else {
+
+      if (!r.ok) {
         setError(r.data?.error || 'Impossible de charger les conversations');
+        setConversations([]);
+        setActiveConv(null);
+        setMessages([buildWelcome(user?.name)]);
+        return;
       }
+
+      const convs = Array.isArray(r.data?.conversations) ? r.data.conversations : [];
+      setConversations(convs);
+
+      if (convs.length === 0) {
+        setActiveConv(null);
+        setMessages([buildWelcome(user?.name)]);
+        return;
+      }
+
+      let nextConv = null;
+
+      if (preferredId) {
+        nextConv = convs.find((c) => Number(c.id) === Number(preferredId));
+      }
+
+      if (!nextConv && activeConv?.id) {
+        nextConv = convs.find((c) => Number(c.id) === Number(activeConv.id));
+      }
+
+      if (!nextConv) {
+        nextConv = convs[0];
+      }
+
+      await selectConversation(nextConv);
     } catch {
       setError('Impossible de charger les conversations');
+      setConversations([]);
+      setActiveConv(null);
+      setMessages([buildWelcome(user?.name)]);
     } finally {
       setLoadingConvs(false);
     }
   }
 
-  // ── Select a conversation and load its messages ──────────────────────────
-  const selectConversation = useCallback(async (conv) => {
-    setActiveConv(conv);
-    setSidebarOpen(false);
-    setLoadingMsgs(true);
-    setError('');
-    try {
-      const r = await userApi.getAiMessages(conv.id);
-      if (r.ok) {
-        const dbMessages = Array.isArray(r.data?.messages)
-          ? r.data.messages.map(normalizeDbMessage)
-          : [];
-        setMessages([buildWelcome(user?.name), ...dbMessages]);
+  useEffect(() => {
+    loadConversations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-        // Mark as read locally
-        setConversations((prev) =>
-          prev.map((c) => (c.id === conv.id ? { ...c, unread_count: 0 } : c))
-        );
-      } else {
-        setMessages([buildWelcome(user?.name)]);
-        setError(r.data?.error || 'Impossible de charger les messages');
-      }
-    } catch {
-      setMessages([buildWelcome(user?.name)]);
-      setError('Impossible de charger les messages');
-    } finally {
-      setLoadingMsgs(false);
-    }
-  }, [user]);
-
-  // ── Create a new conversation ────────────────────────────────────────────
   async function createNewConversation() {
-    if (creatingConv) return;
+    if (creatingConv || sending) return;
+
     setCreatingConv(true);
     setError('');
+
     try {
       const r = await userApi.createAiConversation();
-      if (r.ok) {
-        const newConv = r.data?.conversation;
-        setConversations((prev) => [newConv, ...prev]);
-        await selectConversation(newConv);
-      } else {
+
+      if (!r.ok) {
         setError(r.data?.error || 'Impossible de créer une conversation');
+        return;
       }
+
+      const newConv = r.data?.conversation;
+
+      if (!newConv?.id) {
+        setError('Conversation invalide');
+        return;
+      }
+
+      setConversations((prev) => [newConv, ...prev]);
+      setActiveConv(newConv);
+      setMessages([buildWelcome(user?.name)]);
+      setSidebarOpen(false);
     } catch {
       setError('Impossible de créer une conversation');
     } finally {
@@ -287,70 +384,124 @@ export default function AiAssistantPage() {
     }
   }
 
-  // ── Delete a conversation ────────────────────────────────────────────────
-  async function deleteConversation(id) {
+  async function renameConversation(id, title) {
+    const trimmed = String(title || '').trim();
+    if (!trimmed) return;
+
+    const previousConversations = conversations;
+    const previousActive = activeConv;
+
+    setConversations((prev) =>
+      prev.map((c) =>
+        Number(c.id) === Number(id)
+          ? { ...c, title: trimmed }
+          : c
+      )
+    );
+
+    if (activeConv?.id === id) {
+      setActiveConv((prev) => (prev ? { ...prev, title: trimmed } : prev));
+    }
+
     try {
-      const r = await userApi.deleteAiConversation(id);
-      if (r.ok) {
-        setConversations((prev) => {
-          const remaining = prev.filter((c) => c.id !== id);
-          // If deleted active conversation, switch to next
-          if (activeConv?.id === id) {
-            if (remaining.length > 0) {
-              selectConversation(remaining[0]);
-            } else {
-              setActiveConv(null);
-              setMessages([buildWelcome(user?.name)]);
-            }
-          }
-          return remaining;
-        });
-      } else {
-        setError(r.data?.error || 'Impossible de supprimer la conversation');
+      const r = await userApi.renameAiConversation(id, { title: trimmed });
+
+      if (!r.ok) {
+        setConversations(previousConversations);
+        setActiveConv(previousActive);
+        setError(r.data?.error || 'Impossible de renommer la conversation');
+        return;
+      }
+
+      const updatedConv = r.data?.conversation;
+      if (!updatedConv?.id) return;
+
+      setConversations((prev) =>
+        prev.map((c) =>
+          Number(c.id) === Number(updatedConv.id)
+            ? { ...c, ...updatedConv }
+            : c
+        )
+      );
+
+      if (activeConv?.id === updatedConv.id) {
+        setActiveConv((prev) => (prev ? { ...prev, ...updatedConv } : prev));
       }
     } catch {
+      setConversations(previousConversations);
+      setActiveConv(previousActive);
+      setError('Impossible de renommer la conversation');
+    }
+  }
+
+  async function deleteConversation(id) {
+    const confirmed = window.confirm('Voulez-vous vraiment supprimer cette conversation ?');
+    if (!confirmed) return;
+
+    const previousConversations = conversations;
+    const previousActive = activeConv;
+
+    const remaining = conversations.filter((c) => Number(c.id) !== Number(id));
+    setConversations(remaining);
+
+    if (activeConv?.id === id) {
+      if (remaining.length > 0) {
+        setActiveConv(remaining[0]);
+        setMessages([buildWelcome(user?.name)]);
+      } else {
+        setActiveConv(null);
+        setMessages([buildWelcome(user?.name)]);
+      }
+    }
+
+    try {
+      const r = await userApi.deleteAiConversation(id);
+
+      if (!r.ok) {
+        setConversations(previousConversations);
+        setActiveConv(previousActive);
+        setError(r.data?.error || 'Impossible de supprimer la conversation');
+        return;
+      }
+
+      if (previousActive?.id === id && remaining.length > 0) {
+        await selectConversation(remaining[0]);
+      }
+    } catch {
+      setConversations(previousConversations);
+      setActiveConv(previousActive);
       setError('Impossible de supprimer la conversation');
     }
   }
 
-  // ── Rename a conversation ────────────────────────────────────────────────
-  async function renameConversation(id, title) {
-    try {
-      const r = await userApi.renameAiConversation(id, { title });
-      if (r.ok) {
-        const updated = r.data?.conversation;
-        setConversations((prev) =>
-          prev.map((c) => (c.id === id ? { ...c, title: updated.title } : c))
-        );
-        if (activeConv?.id === id) {
-          setActiveConv((prev) => ({ ...prev, title: updated.title }));
-        }
-      }
-    } catch {
-      // silent fail — UI already updated optimistically
-    }
-  }
-
-  // ── Send a message ───────────────────────────────────────────────────────
   async function send(e) {
     e.preventDefault();
+
     const content = text.trim();
     if (!content || sending) return;
 
-    // If no active conversation, create one first
     let conv = activeConv;
+
     if (!conv) {
       setCreatingConv(true);
+
       try {
         const r = await userApi.createAiConversation();
-        if (r.ok) {
-          conv = r.data?.conversation;
-          setConversations((prev) => [conv, ...prev]);
-          setActiveConv(conv);
-        } else {
-          setError('Impossible de créer une conversation');
+
+        if (!r.ok) {
+          setError(r.data?.error || 'Impossible de créer une conversation');
           return;
         }
+
+        conv = r.data?.conversation;
+
+        if (!conv?.id) {
+          setError('Conversation invalide');
+          return;
+        }
+
+        setConversations((prev) => [conv, ...prev]);
+        setActiveConv(conv);
       } catch {
         setError('Impossible de créer une conversation');
         return;
@@ -367,7 +518,10 @@ export default function AiAssistantPage() {
       created_at: new Date().toISOString(),
     };
 
-    setMessages((prev) => [...prev, tempUserMessage]);
+    const onlyWelcome =
+      messages.length === 1 && String(messages[0]?.id) === 'welcome';
+
+    setMessages((prev) => (onlyWelcome ? [tempUserMessage] : [...prev, tempUserMessage]));
     setText('');
     setSending(true);
     setError('');
@@ -383,14 +537,16 @@ export default function AiAssistantPage() {
 
       const userMsg = r.data?.user_message ? normalizeDbMessage(r.data.user_message) : null;
       const aiMsg = r.data?.ai_message ? normalizeDbMessage(r.data.ai_message) : null;
+      const updatedConv = r.data?.conversation || null;
 
       setMessages((prev) => {
-        const without = prev.filter((m) => m.id !== tempId);
-        if (userMsg && aiMsg) return [...without, userMsg, aiMsg];
-        if (aiMsg) return [...without, tempUserMessage, aiMsg];
+        const withoutTemp = prev.filter((m) => m.id !== tempId);
+
+        if (userMsg && aiMsg) return [...withoutTemp, userMsg, aiMsg];
+        if (aiMsg) return [...withoutTemp, tempUserMessage, aiMsg];
         if (r.data?.reply) {
           return [
-            ...without,
+            ...withoutTemp,
             tempUserMessage,
             {
               id: `temp-ai-${Date.now()}`,
@@ -400,29 +556,36 @@ export default function AiAssistantPage() {
             },
           ];
         }
-        return without;
+
+        return [...withoutTemp, tempUserMessage];
       });
 
-      // Update conversation preview in sidebar
-      const autoTitle =
-        !conv.title ? content.slice(0, 60) + (content.length > 60 ? '…' : '') : conv.title;
+      if (updatedConv?.id) {
+        setActiveConv(updatedConv);
 
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id === conv.id
-            ? {
-                ...c,
-                title: autoTitle,
-                last_message: r.data?.reply || aiMsg?.content || '',
-                updated_at: new Date().toISOString(),
-                unread_count: 0,
-              }
-            : c
-        )
-      );
+        setConversations((prev) => {
+          const filtered = prev.filter((c) => Number(c.id) !== Number(updatedConv.id));
+          return [updatedConv, ...filtered];
+        });
+      } else {
+        const fallbackTitle = shouldUseAutoTitle(conv)
+          ? buildAutoTitle(content)
+          : getConversationTitle(conv);
 
-      if (!conv.title) {
-        setActiveConv((prev) => ({ ...prev, title: autoTitle }));
+        const fallbackConv = {
+          ...conv,
+          title: fallbackTitle,
+          last_message: r.data?.reply || '',
+          updated_at: new Date().toISOString(),
+          unread_count: 0,
+        };
+
+        setActiveConv(fallbackConv);
+
+        setConversations((prev) => {
+          const filtered = prev.filter((c) => Number(c.id) !== Number(conv.id));
+          return [fallbackConv, ...filtered];
+        });
       }
     } catch {
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
@@ -436,7 +599,6 @@ export default function AiAssistantPage() {
     setText(prompt);
   }
 
-  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div
       className="min-h-screen bg-[#F8F8FA] p-4 md:p-6"
@@ -455,25 +617,20 @@ export default function AiAssistantPage() {
         data-aos-once="true"
         className="mx-auto flex max-w-6xl flex-col"
       >
-        {/* ── Header ──────────────────────────────────────────────────────── */}
         <div className="mb-4 rounded-3xl border border-[#ECECF1] bg-white px-6 py-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-col items-center w-full">
+            <div className="flex w-full flex-col items-center">
               <h1 className="text-2xl font-bold text-[#1F1F28] md:text-3xl">
                 Assistant IA UCAN
               </h1>
               <p className="mt-1 text-sm text-[#6B7280] md:text-base">
-                Posez vos questions sur le Canada, les études, l'immigration,
+                Posez vos questions sur le Canada, les études, l&apos;immigration,
                 les emplois et les services UCAN.
               </p>
-            </div>
-            <div className="flex h-10 w-full items-center justify-center">
-              <img className="h-20" src="/public/fond.png" alt="" />
             </div>
           </div>
         </div>
 
-        {/* ── Error ───────────────────────────────────────────────────────── */}
         {error && (
           <div className="mb-4">
             <Alert type="error" onClose={() => setError('')}>
@@ -482,7 +639,6 @@ export default function AiAssistantPage() {
           </div>
         )}
 
-        {/* ── Quick prompts ────────────────────────────────────────────────── */}
         <div className="mb-4 flex flex-wrap gap-2">
           {[
             ['Je veux étudier au Canada', 'Étudier au Canada'],
@@ -501,12 +657,10 @@ export default function AiAssistantPage() {
           ))}
         </div>
 
-        {/* ── Main layout: sidebar + chat ──────────────────────────────────── */}
         <div
           className="flex overflow-hidden rounded-3xl border border-[#ECECF1] bg-white shadow-sm"
           style={{ height: 'calc(100vh - 290px)', minHeight: '480px' }}
         >
-          {/* ── Sidebar overlay on mobile ───────────────────────────────── */}
           {sidebarOpen && (
             <div
               className="fixed inset-0 z-20 bg-black/30 md:hidden"
@@ -514,19 +668,13 @@ export default function AiAssistantPage() {
             />
           )}
 
-          {/* ── Sidebar ─────────────────────────────────────────────────── */}
           <aside
             className={`
-              absolute z-30 md:static md:z-auto
-              flex flex-col
-              w-72 shrink-0
-              border-r border-[#ECECF1] bg-[#FAFAFB]
-              transition-transform duration-300
+              absolute z-30 flex h-full w-72 shrink-0 flex-col border-r border-[#ECECF1] bg-[#FAFAFB]
+              transition-transform duration-300 md:static md:z-auto md:translate-x-0
               ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-              h-full
             `}
           >
-            {/* Sidebar header */}
             <div className="flex items-center justify-between border-b border-[#ECECF1] px-4 py-4">
               <div className="flex items-center gap-2">
                 <FontAwesomeIcon icon={faComments} className="text-[#E71C24]" />
@@ -534,12 +682,14 @@ export default function AiAssistantPage() {
                   Conversations
                 </span>
               </div>
+
               <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={createNewConversation}
                   disabled={creatingConv}
                   title="Nouvelle conversation"
-                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E71C24] text-white transition hover:bg-[#bf1f25] disabled:opacity-60 shadow-sm"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E71C24] text-white shadow-sm transition hover:bg-[#bf1f25] disabled:opacity-60"
                 >
                   {creatingConv ? (
                     <Spinner size="sm" color="white" />
@@ -547,8 +697,9 @@ export default function AiAssistantPage() {
                     <FontAwesomeIcon icon={faPlus} className="text-xs" />
                   )}
                 </button>
-                {/* Close sidebar on mobile */}
+
                 <button
+                  type="button"
                   onClick={() => setSidebarOpen(false)}
                   className="flex h-8 w-8 items-center justify-center rounded-xl text-[#9CA3AF] hover:bg-[#ECECF1] md:hidden"
                 >
@@ -557,19 +708,19 @@ export default function AiAssistantPage() {
               </div>
             </div>
 
-            {/* Conversations list */}
-            <div className="flex-1 overflow-y-auto p-2 space-y-1">
+            <div className="flex-1 space-y-1 overflow-y-auto p-2">
               {loadingConvs ? (
                 <div className="flex justify-center py-8">
                   <Spinner color="black" size="sm" />
                 </div>
               ) : conversations.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
+                <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
                   <div className="mb-2 text-3xl">💬</div>
                   <p className="text-xs text-[#9CA3AF]">Aucune conversation</p>
                   <button
+                    type="button"
                     onClick={createNewConversation}
-                    className="mt-3 rounded-xl bg-[#E71C24] px-4 py-2 text-xs font-medium text-white hover:bg-[#bf1f25] transition"
+                    className="mt-3 rounded-xl bg-[#E71C24] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#bf1f25]"
                   >
                     Démarrer
                   </button>
@@ -579,7 +730,7 @@ export default function AiAssistantPage() {
                   <ConversationItem
                     key={conv.id}
                     conv={conv}
-                    isActive={activeConv?.id === conv.id}
+                    isActive={Number(activeConv?.id) === Number(conv.id)}
                     onSelect={selectConversation}
                     onDelete={deleteConversation}
                     onRename={renameConversation}
@@ -589,19 +740,17 @@ export default function AiAssistantPage() {
             </div>
           </aside>
 
-          {/* ── Chat panel ──────────────────────────────────────────────── */}
-          <div className="flex flex-1 flex-col min-w-0">
-            {/* Chat header */}
-            <div className="flex items-center gap-3 border-b border-[#ECECF1] px-5 py-4 shrink-0">
-              {/* Mobile sidebar toggle */}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex shrink-0 items-center gap-3 border-b border-[#ECECF1] px-5 py-4">
               <button
+                type="button"
                 onClick={() => setSidebarOpen(true)}
                 className="flex h-8 w-8 items-center justify-center rounded-xl text-[#9CA3AF] hover:bg-[#ECECF1] md:hidden"
               >
                 <FontAwesomeIcon icon={faBars} className="text-sm" />
               </button>
 
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm shrink-0">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
                 <img
                   src="/logo.png"
                   alt="UCAN"
@@ -612,11 +761,11 @@ export default function AiAssistantPage() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <h2 className="truncate text-sm font-semibold text-[#1F1F28]">
-                    {activeConv?.title || 'Agent IA UCAN'}
+                    {getConversationTitle(activeConv)}
                   </h2>
                   <FontAwesomeIcon
                     icon={faCircle}
-                    className="text-[8px] text-green-500 shrink-0"
+                    className="shrink-0 text-[8px] text-green-500"
                   />
                 </div>
                 <p className="mt-0.5 text-xs text-[#6B7280]">
@@ -624,22 +773,17 @@ export default function AiAssistantPage() {
                 </p>
               </div>
 
-              {/* New message button (desktop) */}
               <button
+                type="button"
                 onClick={createNewConversation}
                 disabled={creatingConv}
-                className="hidden md:flex items-center gap-2 rounded-xl border border-[#ECECF1] bg-white px-3 py-2 text-xs font-medium text-[#374151] shadow-sm transition hover:border-[#E71C24] hover:text-[#E71C24] disabled:opacity-60"
+                className="hidden items-center gap-2 rounded-xl border border-[#ECECF1] bg-white px-3 py-2 text-xs font-medium text-[#374151] shadow-sm transition hover:border-[#E71C24] hover:text-[#E71C24] disabled:opacity-60 md:flex"
               >
-                {creatingConv ? (
-                  <Spinner size="sm" />
-                ) : (
-                  <FontAwesomeIcon icon={faPlus} />
-                )}
+                {creatingConv ? <Spinner size="sm" /> : <FontAwesomeIcon icon={faPlus} />}
                 Nouveau message
               </button>
             </div>
 
-            {/* Messages area */}
             <div
               className="flex-1 overflow-y-auto px-4 py-5 md:px-6"
               style={{
@@ -657,15 +801,16 @@ export default function AiAssistantPage() {
                 <div className="flex h-full flex-col items-center justify-center text-center">
                   <div className="mb-3 text-5xl">🤖</div>
                   <div className="mb-1 text-sm font-semibold text-[#374151]">
-                    Bienvenue sur l'Assistant IA UCAN
+                    Bienvenue sur l&apos;Assistant IA UCAN
                   </div>
-                  <div className="mb-4 text-xs text-[#9CA3AF] max-w-xs">
+                  <div className="mb-4 max-w-xs text-xs text-[#9CA3AF]">
                     Démarrez une nouvelle conversation pour poser vos questions.
                   </div>
                   <button
+                    type="button"
                     onClick={createNewConversation}
                     disabled={creatingConv}
-                    className="flex items-center gap-2 rounded-2xl bg-[#E71C24] px-5 py-3 text-sm font-medium text-white shadow-sm hover:bg-[#bf1f25] transition disabled:opacity-60"
+                    className="flex items-center gap-2 rounded-2xl bg-[#E71C24] px-5 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-[#bf1f25] disabled:opacity-60"
                   >
                     <FontAwesomeIcon icon={faPlus} />
                     Nouvelle conversation
@@ -675,7 +820,7 @@ export default function AiAssistantPage() {
                 <div className="flex h-full flex-col items-center justify-center text-center">
                   <div className="mb-3 text-4xl">🤖</div>
                   <div className="mb-1 text-sm font-medium text-[#374151]">
-                    Commencez votre échange avec l'assistant IA
+                    Commencez votre échange avec l&apos;assistant IA
                   </div>
                   <div className="text-xs text-[#9CA3AF]">Posez votre première question</div>
                 </div>
@@ -683,6 +828,7 @@ export default function AiAssistantPage() {
                 <div className="space-y-3">
                   {messages.map((m) => {
                     const mine = m.role === 'user';
+
                     return (
                       <div
                         key={m.id}
@@ -708,6 +854,7 @@ export default function AiAssistantPage() {
                           >
                             <p className="whitespace-pre-wrap break-words">{m.content}</p>
                           </div>
+
                           <div
                             className={`mt-1 flex items-center gap-2 px-1 text-[11px] ${
                               mine ? 'justify-end' : 'justify-start'
@@ -734,7 +881,7 @@ export default function AiAssistantPage() {
                       <div className="rounded-2xl rounded-bl-md border border-[#ECECF1] bg-white px-4 py-3 shadow-sm">
                         <div className="flex items-center gap-2 text-sm text-[#6B7280]">
                           <Spinner size="sm" />
-                          L'assistant réfléchit...
+                          L&apos;assistant réfléchit...
                         </div>
                       </div>
                     </div>
@@ -745,10 +892,9 @@ export default function AiAssistantPage() {
               )}
             </div>
 
-            {/* Input form */}
             <form
               onSubmit={send}
-              className="border-t border-[#ECECF1] bg-white px-4 py-4 md:px-5 shrink-0"
+              className="shrink-0 border-t border-[#ECECF1] bg-white px-4 py-4 md:px-5"
             >
               <div className="flex items-end gap-3">
                 <div className="flex-1">
@@ -767,9 +913,10 @@ export default function AiAssistantPage() {
                         : 'Écrivez pour démarrer une nouvelle conversation...'
                     }
                     rows={1}
-                    className="max-h-40 min-h-[52px] w-full resize-none rounded-2xl border border-[#ECECF1] bg-[#FAFAFB] px-4 py-3 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24]"
+                    className="min-h-[52px] max-h-40 w-full resize-none rounded-2xl border border-[#ECECF1] bg-[#FAFAFB] px-4 py-3 text-sm text-[#1F1F28] outline-none transition focus:border-[#E71C24]"
                   />
                 </div>
+
                 <button
                   type="submit"
                   disabled={sending || !text.trim()}

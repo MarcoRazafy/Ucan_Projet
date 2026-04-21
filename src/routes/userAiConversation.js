@@ -30,10 +30,25 @@ router.get('/', ...guard, async (req, res) => {
   try {
     const result = await pool.query(
       `
-      SELECT *
-      FROM ai_conversation
-      WHERE user_id = $1
-      ORDER BY updated_at DESC, id DESC
+      SELECT
+        c.*,
+        (
+          SELECT m.content
+          FROM ai_message m
+          WHERE m.ai_conversation_id = c.id
+          ORDER BY m.sent_at DESC, m.id DESC
+          LIMIT 1
+        ) AS last_message,
+        (
+          SELECT COUNT(*)
+          FROM ai_message m
+          WHERE m.ai_conversation_id = c.id
+            AND m.sender_type = 'AI'
+            AND m.is_read_by_user = false
+        )::int AS unread_count
+      FROM ai_conversation c
+      WHERE c.user_id = $1
+      ORDER BY c.updated_at DESC, c.id DESC
       `,
       [req.auth.id]
     );
@@ -59,7 +74,89 @@ router.post('/', ...guard, async (req, res) => {
 
     res.status(201).json({
       success: true,
+      conversation: {
+        ...result.rows[0],
+        last_message: null,
+        unread_count: 0,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/:id', ...guard, async (req, res) => {
+  try {
+    const conversationId = Number(req.params.id);
+    const title = String(req.body.title || '').trim();
+
+    if (!conversationId) {
+      return res.status(400).json({ error: 'Conversation invalide' });
+    }
+
+    if (!title) {
+      return res.status(400).json({ error: 'Titre requis' });
+    }
+
+    const conv = await findConversationById(conversationId, req.auth.id);
+
+    if (!conv) {
+      return res.status(404).json({ error: 'Conversation introuvable' });
+    }
+
+    const result = await pool.query(
+      `
+      UPDATE ai_conversation
+      SET title = LEFT($1, 120),
+          updated_at = now()
+      WHERE id = $2
+      RETURNING *
+      `,
+      [title, conversationId]
+    );
+
+    res.json({
+      success: true,
       conversation: result.rows[0],
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/:id', ...guard, async (req, res) => {
+  try {
+    const conversationId = Number(req.params.id);
+
+    if (!conversationId) {
+      return res.status(400).json({ error: 'Conversation invalide' });
+    }
+
+    const conv = await findConversationById(conversationId, req.auth.id);
+
+    if (!conv) {
+      return res.status(404).json({ error: 'Conversation introuvable' });
+    }
+
+    await pool.query(
+      `
+      DELETE FROM ai_message
+      WHERE ai_conversation_id = $1
+      `,
+      [conversationId]
+    );
+
+    await pool.query(
+      `
+      DELETE FROM ai_conversation
+      WHERE id = $1
+      `,
+      [conversationId]
+    );
+
+    res.json({
+      success: true,
+      deleted_id: conversationId,
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -159,6 +256,15 @@ router.post('/:id/messages', ...guard, async (req, res) => {
       [conversationId, content]
     );
 
+  const shouldRename =
+    !conv.title ||
+    conv.title.trim() === '' ||
+    conv.title === 'Nouveau chat';
+
+  const autoTitle = shouldRename
+    ? content.slice(0, 60) + (content.length > 60 ? '…' : '')
+    : conv.title;
+
     if (!conv.title || conv.title.trim() === '' || conv.title === 'Nouveau chat') {
       await pool.query(
         `
@@ -219,9 +325,24 @@ router.post('/:id/messages', ...guard, async (req, res) => {
 
     const updatedConvResult = await pool.query(
       `
-      SELECT *
-      FROM ai_conversation
-      WHERE id = $1
+      SELECT
+        c.*,
+        (
+          SELECT m.content
+          FROM ai_message m
+          WHERE m.ai_conversation_id = c.id
+          ORDER BY m.sent_at DESC, m.id DESC
+          LIMIT 1
+        ) AS last_message,
+        (
+          SELECT COUNT(*)
+          FROM ai_message m
+          WHERE m.ai_conversation_id = c.id
+            AND m.sender_type = 'AI'
+            AND m.is_read_by_user = false
+        )::int AS unread_count
+      FROM ai_conversation c
+      WHERE c.id = $1
       LIMIT 1
       `,
       [conversationId]

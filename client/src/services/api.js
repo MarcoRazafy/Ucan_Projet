@@ -96,12 +96,12 @@ export const userApi = {
   sendMessage: (body) => api.post('/user/conversation/messages', body, 'user'),
   getMessagesUnreadCount: () => api.get('/user/conversation/messages/unread-count', 'user'),
 
-getAiConversations: () => api.get('/user/ai', 'user'),
-createAiConversation: () => api.post('/user/ai', {}, 'user'),
-getAiMessages: (id) =>
-  api.get(`/user/ai/${id}/messages`, 'user'),
-sendAiMessage: (id, body) =>
-  api.post(`/user/ai/${id}/messages`, body, 'user'),
+  getAiConversations: () => api.get('/user/ai', 'user'),
+  createAiConversation: () => api.post('/user/ai', {}, 'user'),
+  getAiMessages: (id) => api.get(`/user/ai/${id}/messages`, 'user'),
+  sendAiMessage: (id, body) => api.post(`/user/ai/${id}/messages`, body, 'user'),
+  renameAiConversation: (id, body) =>api.patch(`/user/ai/${id}`, body, 'user'),
+  deleteAiConversation: (id) =>api.delete(`/user/ai/${id}`, 'user'),
 
 
   getNotifications: (params = '') => api.get(`/user/notifications${params ? `?${params}` : ''}`, 'user'),
