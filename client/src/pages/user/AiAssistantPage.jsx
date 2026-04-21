@@ -467,7 +467,7 @@ Je suis l’Assistant IA UCAN. Je peux vous aider sur l’immigration, les étud
           </div>
 
           {error && (
-            <div className="border-b border-[#ECECF1] px-4 py-3 md:px-6">
+             <div className="border-b border-[#ECECF1] px-4 py-3 md:px-6">
               <Alert type="error" onClose={() => setError('')}>
                 {error}
               </Alert>
