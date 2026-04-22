@@ -65,7 +65,7 @@ export default function UserLayout() {
 
   const NAV = [
     { to: '/dashboard', icon: faGrip, label: 'Dashboard' },
-    { to: '/publications', icon: faBook, label: 'Guides d’Immigration' },
+    { to: '/publications', icon: faBook, label: 'Actualités' },
     { to: '/Opportunités', icon: faSearchDollar, label: 'Opportunités' },
     // { to: '/messages', icon: faComments, label: 'Messagerie', badge: unreadMessages },
     { to: '/messages/admin', icon: faEnvelope, label: 'Messages Admin', badge: unreadMessages },
@@ -151,7 +151,7 @@ export default function UserLayout() {
 
           <nav className="hidden md:flex items-center gap-1 flex-1">
             {[
-              { label: 'Guides', to: '/publications' },
+              { label: 'Actualités', to: '/publications' },
               { label: 'Jobs', to: '/Opportunités' },
               { label: 'Webinaires', to: '/webinaire' },  
               { label: 'À propos', to: '/about' },
