@@ -122,11 +122,10 @@ function ConversationItem({
       onClick={() => {
         if (!editing) onSelect(conv);
       }}
-      className={`group relative flex cursor-pointer flex-col gap-1 rounded-2xl px-4 py-3 transition-all ${
-        isActive
+      className={`group relative flex cursor-pointer flex-col gap-1 rounded-2xl px-4 py-3 transition-all ${isActive
           ? 'bg-[#E71C24] text-white shadow-md'
           : 'text-[#374151] hover:bg-[#F8F8FA]'
-      }`}
+        }`}
     >
       {editing ? (
         <div
@@ -168,9 +167,8 @@ function ConversationItem({
         <>
           <div className="flex items-start justify-between gap-2">
             <span
-              className={`truncate text-sm font-medium leading-snug ${
-                isActive ? 'text-white' : 'text-[#1F1F28]'
-              }`}
+              className={`truncate text-sm font-medium leading-snug ${isActive ? 'text-white' : 'text-[#1F1F28]'
+                }`}
             >
               {getConversationTitle(conv)}
             </span>
@@ -184,9 +182,8 @@ function ConversationItem({
 
           {conv.last_message ? (
             <p
-              className={`truncate text-xs leading-snug ${
-                isActive ? 'text-red-100' : 'text-[#9CA3AF]'
-              }`}
+              className={`truncate text-xs leading-snug ${isActive ? 'text-red-100' : 'text-[#9CA3AF]'
+                }`}
             >
               {conv.last_message}
             </p>
@@ -197,9 +194,8 @@ function ConversationItem({
           </span>
 
           <div
-            className={`absolute right-2 top-2 hidden items-center gap-1 group-hover:flex ${
-              isActive ? 'flex' : ''
-            }`}
+            className={`absolute right-2 top-2 hidden items-center gap-1 group-hover:flex ${isActive ? 'flex' : ''
+              }`}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -208,11 +204,10 @@ function ConversationItem({
                 setEditVal(getConversationTitle(conv));
                 setEditing(true);
               }}
-              className={`rounded-lg p-1.5 transition ${
-                isActive
+              className={`rounded-lg p-1.5 transition ${isActive
                   ? 'text-red-200 hover:bg-red-700 hover:text-white'
                   : 'text-[#9CA3AF] hover:bg-[#ECECF1] hover:text-[#374151]'
-              }`}
+                }`}
               title="Renommer"
             >
               <FontAwesomeIcon icon={faPencil} className="text-[10px]" />
@@ -221,11 +216,10 @@ function ConversationItem({
             <button
               type="button"
               onClick={() => onDelete(conv.id)}
-              className={`rounded-lg p-1.5 transition ${
-                isActive
+              className={`rounded-lg p-1.5 transition ${isActive
                   ? 'text-red-200 hover:bg-red-700 hover:text-white'
                   : 'text-[#9CA3AF] hover:bg-red-50 hover:text-[#E71C24]'
-              }`}
+                }`}
               title="Supprimer"
             >
               <FontAwesomeIcon icon={faTrash} className="text-[10px]" />
@@ -601,7 +595,7 @@ export default function AiAssistantPage() {
 
   return (
     <div
-      className="min-h-screen bg-[#F8F8FA] p-4 md:p-6"
+      className="bg-[#F8F8FA]"
       style={{
         backgroundImage: "url('/background1.png')",
         backgroundSize: 'cover',
@@ -611,26 +605,10 @@ export default function AiAssistantPage() {
       }}
     >
       <div
-        data-aos="zoom-in"
-        data-aos-duration="1200"
-        data-aos-delay="300"
-        data-aos-once="true"
-        className="mx-auto flex max-w-6xl flex-col"
+        className="flex w-full flex-col"
+        id='message-section'
       >
-        <div className="mb-4 rounded-3xl border border-[#ECECF1] bg-white px-6 py-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex w-full flex-col items-center">
-              <h1 className="text-2xl font-bold text-[#1F1F28] md:text-3xl">
-                Assistant IA UCAN
-              </h1>
-              <p className="mt-1 text-sm text-[#6B7280] md:text-base">
-                Posez vos questions sur le Canada, les études, l&apos;immigration,
-                les emplois et les services UCAN.
-              </p>
-            </div>
-          </div>
-        </div>
-
+        {/* ── Error ───────────────────────────────────────────────────────── */}
         {error && (
           <div className="mb-4">
             <Alert type="error" onClose={() => setError('')}>
@@ -639,28 +617,12 @@ export default function AiAssistantPage() {
           </div>
         )}
 
-        <div className="mb-4 flex flex-wrap gap-2">
-          {[
-            ['Je veux étudier au Canada', 'Étudier au Canada'],
-            ['Je veux travailler au Canada', 'Travailler au Canada'],
-            ["Je veux des informations sur l'immigration", 'Immigration'],
-            ['Quels sont les services UCAN ?', 'Services UCAN'],
-          ].map(([prompt, label]) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => quickPrompt(prompt)}
-              className="rounded-full border border-[#ECECF1] bg-white px-4 py-2 text-sm text-[#374151] shadow-sm transition hover:border-[#E71C24] hover:text-[#E71C24]"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
+        {/* ── Main layout: sidebar + chat ──────────────────────────────────── */}
         <div
-          className="flex overflow-hidden rounded-3xl border border-[#ECECF1] bg-white shadow-sm"
-          style={{ height: 'calc(100vh - 290px)', minHeight: '480px' }}
+          className="flex overflow-hidden bg-white shadow-sm"
+          style={{ height: 'calc(100vh)', minHeight: '480px' }}
         >
+
           {sidebarOpen && (
             <div
               className="fixed inset-0 z-20 bg-black/30 md:hidden"
@@ -841,24 +803,21 @@ export default function AiAssistantPage() {
                         )}
 
                         <div
-                          className={`flex max-w-[82%] flex-col md:max-w-[70%] ${
-                            mine ? 'items-end' : 'items-start'
-                          }`}
+                          className={`flex max-w-[82%] flex-col md:max-w-[70%] ${mine ? 'items-end' : 'items-start'
+                            }`}
                         >
                           <div
-                            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
-                              mine
+                            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${mine
                                 ? 'rounded-br-md bg-[#E71C24] text-white'
                                 : 'rounded-bl-md border border-[#ECECF1] bg-white text-[#1F1F28]'
-                            }`}
+                              }`}
                           >
                             <p className="whitespace-pre-wrap break-words">{m.content}</p>
                           </div>
 
                           <div
-                            className={`mt-1 flex items-center gap-2 px-1 text-[11px] ${
-                              mine ? 'justify-end' : 'justify-start'
-                            }`}
+                            className={`mt-1 flex items-center gap-2 px-1 text-[11px] ${mine ? 'justify-end' : 'justify-start'
+                              }`}
                           >
                             <span className="text-[#9CA3AF]">{fmtDateTime(m.created_at)}</span>
                           </div>
