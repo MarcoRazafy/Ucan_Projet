@@ -840,7 +840,7 @@ export default function AiAssistantPage() {
                       <div className="rounded-2xl rounded-bl-md border border-[#ECECF1] bg-white px-4 py-3 shadow-sm">
                         <div className="flex items-center gap-2 text-sm text-[#6B7280]">
                           <Spinner size="sm" />
-                          L&apos;assistant réfléchit...
+                          L&apos;assistant est entrain d'écrire...
                         </div>
                       </div>
                     </div>

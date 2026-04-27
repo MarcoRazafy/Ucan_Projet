@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
 import { userApi, removeToken } from './services/api';
+import { GoogleOAuthProvider } from '@react-oauth/google';
+
 
 import { AuthProvider } from './contexts/AuthContext';
 import { UserRoute, AdminRoute } from './routes/ProtectedRoute';
@@ -85,7 +87,9 @@ export default function App() {
     };
   }, []);
 
-  return (
+  
+return (
+  <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
     <AuthProvider>
       <BrowserRouter>
         <Routes>
@@ -119,6 +123,10 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
-  );
+  </GoogleOAuthProvider>
+);
+
 }
+
+
 

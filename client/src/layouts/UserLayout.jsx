@@ -129,7 +129,7 @@ export default function UserLayout() {
             <p className="text-[11px] text-gray-600 mb-2">Chat avec IA assistant</p>
             <NavLink to="/messages/ai" className="btn-primary text-xs px-3 py-1.5 justify-center w-full relative">
               <FontAwesomeIcon icon={faComments} className="text-xs" />
-              ChatBoat
+              ChatBot
               {unreadMessages > 0 && (
                 <span className="absolute -top-1 -right-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#E71C24] px-1.5 py-0.5 text-[10px] font-bold text-white">
                   {unreadMessages > 99 ? '99+' : unreadMessages}

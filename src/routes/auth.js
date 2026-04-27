@@ -3,6 +3,8 @@ const bcrypt = require('bcryptjs');
 const pool = require('../config/db');
 const { generateToken, authRequired, userOnly } = require('../middleware/auth');
 const { sendRegisterWelcomeEmail } = require('../../services/emailService');
+const { OAuth2Client } = require('google-auth-library');
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const router = express.Router();
 
@@ -56,9 +58,9 @@ router.post('/register', async (req, res) => {
         $2,
         $3,
         $4,
-        'ACTIVE',
-        now(),
-        now() + INTERVAL '1 day',
+        'PENDING',
+        NULL,
+        NULL,
         now()
       )
       RETURNING id, name, email, country, status, activated_at, subscription_expires_at, created_at`,
@@ -74,7 +76,7 @@ router.post('/register', async (req, res) => {
     }
 
     return res.status(201).json({
-      message: "Inscription réussie. Votre compte est activé pour 1 jour.",
+      message: "Inscription réussie. Votre compte est en attente d’activation par l’administrateur.",
       user: newUser,
     });
   } catch (err) {
@@ -97,7 +99,7 @@ router.post('/login', async (req, res) => {
 
     const user = result.rows[0];
 
-    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({ error: 'Identifiants incorrects' });
     }
 
@@ -144,6 +146,136 @@ router.post('/login', async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 });
+
+
+router.post('/google', async (req, res) => {
+  const { credential, country } = req.body;
+
+  if (!credential) {
+    return res.status(400).json({ error: 'Token Google requis' });
+  }
+
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+
+    const googleId = payload.sub;
+    const email = payload.email;
+    const name = payload.name || email?.split('@')[0] || 'Utilisateur UCAN';
+
+    if (!googleId || !email || !payload.email_verified) {
+      return res.status(403).json({ error: 'Compte Google non vérifié' });
+    }
+
+    let result = await pool.query(
+      `SELECT *
+       FROM app_user
+       WHERE email = $1
+       AND status != 'DELETED'`,
+      [email]
+    );
+
+    let user = result.rows[0];
+
+    if (!user) {
+      result = await pool.query(
+        `INSERT INTO app_user (
+          name,
+          email,
+          password_hash,
+          country,
+          status,
+          activated_at,
+          subscription_expires_at,
+          google_id,
+          auth_provider,
+          updated_at
+        )
+        VALUES (
+          $1,
+          $2,
+          NULL,
+          $3,
+          'ACTIVE',
+          now(),
+          now() + INTERVAL '1 day',
+          $4,
+          'GOOGLE',
+          now()
+        )
+        RETURNING *`,
+        [name, email, country || 'Non renseigné', googleId]
+      );
+
+      
+
+      user = result.rows[0];
+    } else {
+      if (user.status === 'SUSPENDED') {
+        return res.status(403).json({ error: 'Compte suspendu' });
+      }
+
+      result = await pool.query(
+        `UPDATE app_user
+         SET google_id = COALESCE(google_id, $1),
+             auth_provider = 'GOOGLE',
+             status = 'ACTIVE',
+             activated_at = COALESCE(activated_at, now()),
+             subscription_expires_at = COALESCE(subscription_expires_at, now() + INTERVAL '1 day'),
+             updated_at = now()
+         WHERE id = $2
+         RETURNING *`,
+        [googleId, user.id]
+      );
+
+      user = result.rows[0];
+    }
+
+    if (
+      user.status === 'ACTIVE' &&
+      user.subscription_expires_at &&
+      new Date(user.subscription_expires_at) < new Date()
+    ) {
+      await suspendIfExpired(user.id);
+
+      return res.status(403).json({
+        error: 'Compte expiré. Veuillez contacter l’administrateur.',
+      });
+    }
+
+    const token = generateToken({
+      id: user.id,
+      email: user.email,
+      role: 'user',
+      status: user.status,
+      subscription_expires_at: user.subscription_expires_at,
+    });
+
+    return res.json({
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        country: user.country,
+        status: user.status,
+        subscription_expires_at: user.subscription_expires_at,
+      },
+    });
+  } catch (err) {
+    console.error('ERREUR GOOGLE AUTH:', err);
+
+    return res.status(500).json({
+      error: err.message,
+    });
+  }
+});
+
+
 
 router.post('/logout', authRequired, userOnly, (_req, res) => {
   return res.json({ message: 'Déconnecté' });

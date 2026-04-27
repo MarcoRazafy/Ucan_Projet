@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import UcanLogo from '../../components/UcanLogo';
+import { GoogleLogin } from '@react-oauth/google';
+import { userApi, saveToken } from '../../services/api';
 import Alert from '../../components/Alert';
 import Spinner from '../../components/Spinner';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -247,6 +249,38 @@ export default function RegisterPage() {
     setLoading(false);
   }
 
+  async function handleGoogleRegister(credentialResponse) {
+  setError('');
+  setSuccess('');
+
+
+  if (!credentialResponse?.credential) {
+    setError('Connexion Google impossible.');
+    return;
+  }
+
+  setLoading(true);
+
+  const res = await userApi.googleAuth({
+    credential: credentialResponse.credential,
+  });
+  
+  if (res.ok) {
+    saveToken('user', res.data.token);
+    window.location.replace('/dashboard');
+  }
+  
+  else {
+    setError(res.data?.error || 'Création avec Google impossible.');
+  }
+
+  setLoading(false);
+}
+
+
+
+
+
   const keyValues = [
     { icon: faGlobe, text: 'Mobilité internationale' },
     { icon: faGraduationCap, text: "Études à l'étranger" },
@@ -328,6 +362,26 @@ export default function RegisterPage() {
               <p className="text-gray-500 mt-1">Créez votre compte membre</p>
             </div>
 
+            <div className="mb-5">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Créer un compte avec Google
+              </label>
+
+              <GoogleLogin
+                onSuccess={handleGoogleRegister}
+                onError={() => setError('Connexion Google annulée ou impossible.')}
+                text="signup_with"
+                shape="pill"
+                width="100%"
+              />
+
+              <div className="flex items-center gap-3 my-5">
+                <div className="h-px flex-1 bg-gray-200" />
+                <span className="text-xs text-gray-400">ou inscription classique</span>
+                <div className="h-px flex-1 bg-gray-200" />
+              </div>
+            </div>
+
             {error && <Alert type="error" onClose={() => setError('')}>{error}</Alert>}
             {success && <Alert type="success">{success}</Alert>}
 
@@ -352,7 +406,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Pays</label>
+                  <label className="block text-sm font-mediu  m text-gray-700 mb-1">Pays</label>
                   <div className="relative">
                     <FontAwesomeIcon
                       icon={faEarthAfrica}

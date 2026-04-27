@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import UcanLogo from '../../components/UcanLogo';
+import { GoogleLogin } from '@react-oauth/google';
+import { userApi, saveToken } from '../../services/api';
 import Alert from '../../components/Alert';
 import Spinner from '../../components/Spinner';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -34,6 +36,37 @@ export default function LoginPage() {
     else setError(r.data?.error || 'Identifiants incorrects');
     setLoading(false);
   }
+
+  async function handleGoogleLogin(credentialResponse) {
+    setError('');
+
+    if (!credentialResponse?.credential) {
+      setError('Connexion Google impossible.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const res = await userApi.googleAuth({
+        credential: credentialResponse.credential,
+      });
+
+    if (res.ok) {
+      saveToken('user', res.data.token);
+      window.location.replace('/dashboard');
+    }
+      
+      else {
+        setError(res.data?.error || 'Connexion Google impossible.');
+      }
+    } catch (err) {
+      setError('Erreur réseau ou serveur.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
 
   // Valeurs clés pour l'accompagnement
   const keyValues = [
@@ -113,6 +146,23 @@ export default function LoginPage() {
               <h1 className="text-2xl font-bold text-gray-900">Bon retour !</h1>
               <p className="text-gray-500 mt-1">Connectez-vous pour accéder à votre accompagnement personnalisé</p>
             </div>
+
+            <div className="mb-5">
+              <GoogleLogin
+                onSuccess={handleGoogleLogin}
+                onError={() => setError('Connexion Google annulée ou impossible.')}
+                text="continue_with"
+                shape="pill"
+                width="100%"
+              />
+
+              <div className="flex items-center gap-3 my-5">
+                <div className="h-px flex-1 bg-gray-200" />
+                <span className="text-xs text-gray-400">ou connexion par email</span>
+                <div className="h-px flex-1 bg-gray-200" />
+              </div>
+            </div>
+
 
             {error && <Alert type="error" onClose={() => setError('')}>{error}</Alert>}
 
