@@ -52,11 +52,11 @@ export default function LoginPage() {
         credential: credentialResponse.credential,
       });
 
-    if (res.ok) {
-      saveToken('user', res.data.token);
-      window.location.replace('/dashboard');
-    }
-      
+      if (res.ok) {
+        saveToken('user', res.data.token);
+        window.location.replace('/dashboard');
+      }
+
       else {
         setError(res.data?.error || 'Connexion Google impossible.');
       }
@@ -78,18 +78,31 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-indigo-50/30 flex">
-      {/* SECTION GAUCHE - Message & valeurs (cachée sur mobile) */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-[#e71c24]/90 to-[#b01018] text-white">
-        {/* Motif de fond subtil (carte du monde stylisée) */}
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 800 600\'%3E%3Cpath fill=\'white\' d=\'M150,200 L250,150 L350,180 L400,250 L350,320 L250,300 L180,250 Z M500,100 L600,80 L700,120 L750,200 L680,280 L580,260 L500,200 Z M300,400 L400,370 L480,420 L450,500 L350,520 L280,470 Z\' opacity=\'0.3\'/%3E%3C/svg%3E")', backgroundSize: 'cover' }}></div>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-indigo-50/30 flex flex-col lg:flex-row">
+      {/* SECTION GAUCHE - Message & valeurs */}
+      <div className="w-full lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-[#e71c24]/90 to-[#b01018] text-white min-h-[420px] lg:min-h-screen">
+        <div
+          className="absolute inset-0 opacity-10"
+          style={{
+            backgroundImage:
+              'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 800 600\'%3E%3Cpath fill=\'white\' d=\'M150,200 L250,150 L350,180 L400,250 L350,320 L250,300 L180,250 Z M500,100 L600,80 L700,120 L750,200 L680,280 L580,260 L500,200 Z M300,400 L400,370 L480,420 L450,500 L350,520 L280,470 Z\' opacity=\'0.3\'/%3E%3C/svg%3E")',
+            backgroundSize: 'cover',
+          }}
+        />
 
-        <div className="relative z-10 flex flex-col justify-between p-12 w-full">
+        <img
+          src="/illustration login.png"
+          alt=""
+          className="absolute z-0 w-[220px] md:w-[280px] lg:w-[300px] bottom-6 lg:bottom-[150px] right-4 md:right-8 lg:right-10 animate-float"
+        />
 
+        <div className="relative z-10 flex flex-col justify-between p-6 md:p-10 lg:p-12 w-full h-full min-h-[420px] lg:min-h-screen">
           <div className="my-12">
             <h2 className="text-3xl font-bold mb-6 leading-tight">
-            Transformer vos rêves en projet, <br />et vos projets en réalité.
+              Transformer vos rêves en projet, <br />
+              et vos projets en réalité.
             </h2>
+
             <div className="space-y-4">
               {keyValues.map((item, idx) => (
                 <div key={idx} className="flex items-center gap-3">
@@ -101,11 +114,6 @@ export default function LoginPage() {
               ))}
             </div>
           </div>
-
-          <img src="/public/illustration login.png" alt="" 
-          style={{ position: 'absolute', width: '300px' , bottom: '150px', right: '40px'}}
-          className='animate-float'
-          />
 
           <div className="border-t border-white/20 pt-6">
             <div className="flex items-center gap-2 text-sm text-indigo-100">
@@ -183,27 +191,27 @@ export default function LoginPage() {
               </div>
 
               <div>
-  <label className="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
-  <div className="relative">
-    <FontAwesomeIcon icon={faLock} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-    <input
-      type={showPassword ? "text" : "password"}
-      className="w-full pl-10 pr-10 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e71c24]/20 focus:border-[#e71c24] transition-colors"
-      placeholder="••••••••"
-      value={form.password}
-      onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-      required
-    />
-    <button
-      type="button"
-      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
-      onClick={() => setShowPassword(!showPassword)}
-      tabIndex={-1}
-    >
-      <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
-    </button>
-  </div>
-</div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
+                <div className="relative">
+                  <FontAwesomeIcon icon={faLock} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    className="w-full pl-10 pr-10 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e71c24]/20 focus:border-[#e71c24] transition-colors"
+                    placeholder="••••••••"
+                    value={form.password}
+                    onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                    onClick={() => setShowPassword(!showPassword)}
+                    tabIndex={-1}
+                  >
+                    <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                  </button>
+                </div>
+              </div>
 
               <button
                 type="submit"
@@ -220,11 +228,6 @@ export default function LoginPage() {
                 Pas encore de compte ?{' '}
                 <Link to="/register" className="text-[#e71c24] font-semibold hover:underline">
                   Créer un compte
-                </Link>
-              </p>
-              <p className="text-xs text-gray-400 mt-4">
-                <Link to="/admin/login" className="hover:text-[#e71c24] transition-colors">
-                  Accès administrateur →
                 </Link>
               </p>
             </div>

@@ -95,7 +95,7 @@ return (
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route path="/ucanlogin/login" element={<AdminLoginPage />} />
 
           <Route path="/" element={<UserRoute><UserLayout /></UserRoute>}>
             <Route index element={<Navigate to="/dashboard" replace />} />
