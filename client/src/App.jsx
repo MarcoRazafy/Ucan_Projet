@@ -88,44 +88,48 @@ export default function App() {
   }, []);
 
   
-return (
-  <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/ucanlogin/login" element={<AdminLoginPage />} />
-
-          <Route path="/" element={<UserRoute><UserLayout /></UserRoute>}>
-            <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route path="dashboard" element={<UserDashboard />} />
-            <Route path="publications" element={<PublicationsPage />} />
-            <Route path="Opportunités" element={<OpportunitesPage />} />
-            <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="messages/admin" element={<MessagesPage />} />
-            <Route path="messages/ai" element={<AiAssistantPage />} />
-            <Route path="about" element={<About />} />
-            <Route path="account" element={<AccountPage />} />
-            <Route path="webinaire" element={<WebinairePage />} />
-          </Route>
-
-          <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
-            <Route index element={<Navigate to="/admin/dashboard" replace />} />
-            <Route path="dashboard" element={<AdminDashboard />} />
-            <Route path="users" element={<AdminUsersPage />} />
-            <Route path="publications" element={<AdminPublicationsPage />} />
-            <Route path="messages" element={<AdminMessagesPage />} />
-            <Route path="settings" element={<AdminSettingsPage />} />
-          </Route>
-
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
-  </GoogleOAuthProvider>
-);
-
+  return (
+    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/ucanlogin/login" element={<AdminLoginPage />} />
+  
+            <Route path="/" element={<Navigate to="/register" replace />} />
+  
+            <Route path="/user" element={<UserRoute><UserLayout /></UserRoute>}>
+              <Route index element={<Navigate to="/dashboard" replace />} />
+            </Route>
+  
+            <Route path="/" element={<UserRoute><UserLayout /></UserRoute>}>
+              <Route path="dashboard" element={<UserDashboard />} />
+              <Route path="publications" element={<PublicationsPage />} />
+              <Route path="Opportunités" element={<OpportunitesPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="messages/admin" element={<MessagesPage />} />
+              <Route path="messages/ai" element={<AiAssistantPage />} />
+              <Route path="about" element={<About />} />
+              <Route path="account" element={<AccountPage />} />
+              <Route path="webinaire" element={<WebinairePage />} />
+            </Route>
+  
+            <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+              <Route index element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="users" element={<AdminUsersPage />} />
+              <Route path="publications" element={<AdminPublicationsPage />} />
+              <Route path="messages" element={<AdminMessagesPage />} />
+              <Route path="settings" element={<AdminSettingsPage />} />
+            </Route>
+  
+            <Route path="*" element={<Navigate to="/register" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </GoogleOAuthProvider>
+  );
 }
 
 
