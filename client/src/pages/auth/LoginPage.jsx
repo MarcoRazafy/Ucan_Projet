@@ -251,7 +251,9 @@ export default function LoginPage() {
 
                   {/* Email */}
                   <a
-                    href="mailto:contact@ucan-mih.com"
+                    href="https://mail.google.com/mail/?view=cm&fs=1&to=contact@ucan-mih.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="w-10 h-10 flex items-center justify-center rounded-full bg-red-100 text-red-600 hover:bg-red-200 transition"
                   >
                     <FontAwesomeIcon icon={faEnvelope} />
