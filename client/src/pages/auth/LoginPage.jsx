@@ -7,6 +7,7 @@ import { userApi, saveToken } from '../../services/api';
 import Alert from '../../components/Alert';
 import Spinner from '../../components/Spinner';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faWhatsapp, faFacebookF } from "@fortawesome/free-brands-svg-icons";
 import {
   faEnvelope,
   faLock,
@@ -48,7 +49,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const res = await userApi.googleLogin({
+      const res = await userApi.googleAuth({
         credential: credentialResponse.credential,
       });
 
@@ -230,6 +231,43 @@ export default function LoginPage() {
                   Créer un compte
                 </Link>
               </p>
+
+              {/* CONTACT RAPIDE */}
+              <div className="mt-6 border-t pt-4 text-center">
+                <p className="text-xs text-gray-400 mb-3">
+                  Besoin d’aide ? Contactez-nous
+                </p>
+
+                <div className="flex justify-center gap-4">
+                  {/* WhatsApp */}
+                  <a
+                    href="https://wa.me/261328643368"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-10 h-10 flex items-center justify-center rounded-full bg-green-100 text-green-600 hover:bg-green-200 transition"
+                  >
+                    <FontAwesomeIcon icon={faWhatsapp} />
+                  </a>
+
+                  {/* Email */}
+                  <a
+                    href="mailto:contact@ucan-mih.com"
+                    className="w-10 h-10 flex items-center justify-center rounded-full bg-red-100 text-red-600 hover:bg-red-200 transition"
+                  >
+                    <FontAwesomeIcon icon={faEnvelope} />
+                  </a>
+
+                  {/* Facebook */}
+                  <a
+                    href="https://www.facebook.com/profile.php?id=61586446322731&locale=fr_FR"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-10 h-10 flex items-center justify-center rounded-full bg-blue-100 text-blue-600 hover:bg-blue-200 transition"
+                  >
+                    <FontAwesomeIcon icon={faFacebookF} />
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
 
