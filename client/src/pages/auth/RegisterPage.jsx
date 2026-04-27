@@ -233,7 +233,7 @@ export default function RegisterPage() {
     const r = await registerUser(payload);
 
     if (r.ok) {
-      setSuccess('Compte créé ! Votre accès est activé pour 1 jour.');
+      setSuccess('Compte créé ! Veuillez vous abonner');
       setForm({
         name: '',
         email: '',
