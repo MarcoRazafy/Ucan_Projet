@@ -148,30 +148,122 @@ router.post('/login', async (req, res) => {
 });
 
 
-router.post('/google', async (req, res) => {
-  const { credential, country } = req.body;
+async function verifyGoogleCredential(credential) {
+  const ticket = await googleClient.verifyIdToken({
+    idToken: credential,
+    audience: process.env.GOOGLE_CLIENT_ID,
+  });
+
+  const payload = ticket.getPayload();
+
+  const googleId = payload.sub;
+  const email = payload.email;
+  const name = payload.name || email?.split('@')[0] || 'Utilisateur UCAN';
+
+  if (!googleId || !email || !payload.email_verified) {
+    throw new Error('Compte Google non vérifié');
+  }
+
+  return { googleId, email, name };
+}
+
+function buildUserResponse(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    // country: user.country,
+    status: user.status,
+    subscription_expires_at: user.subscription_expires_at,
+  };
+}
+
+router.post('/google/register', async (req, res) => {
+  const { credential } = req.body;
 
   if (!credential) {
     return res.status(400).json({ error: 'Token Google requis' });
   }
 
   try {
-    const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+    const { googleId, email, name } = await verifyGoogleCredential(credential);
 
-    const payload = ticket.getPayload();
+    const exists = await pool.query(
+      `SELECT id FROM app_user WHERE email = $1 AND status != 'DELETED'`,
+      [email]
+    );
 
-    const googleId = payload.sub;
-    const email = payload.email;
-    const name = payload.name || email?.split('@')[0] || 'Utilisateur UCAN';
-
-    if (!googleId || !email || !payload.email_verified) {
-      return res.status(403).json({ error: 'Compte Google non vérifié' });
+    if (exists.rows.length > 0) {
+      return res.status(409).json({
+        error: 'Un compte existe déjà avec cet email. Connectez-vous avec Google.',
+      });
     }
 
-    let result = await pool.query(
+    const result = await pool.query(
+      `INSERT INTO app_user (
+        name,
+        email,
+        password_hash,
+        country,
+        status,
+        activated_at,
+        subscription_expires_at,
+        google_id,
+        auth_provider,
+        updated_at
+      )
+      VALUES (
+        $1,
+        $2,
+        NULL,
+        NULL,
+        'ACTIVE',
+        now(),
+        now() + INTERVAL '1 day',
+        $3,
+        'GOOGLE',
+        now()
+      )
+      RETURNING *`,
+      [name, email, googleId]
+    );
+
+    const user = result.rows[0];
+
+    try {
+      await sendRegisterWelcomeEmail(user);
+    } catch (emailError) {
+      console.error("Erreur d'envoi de l'email d'inscription Google :", emailError);
+    }
+
+    const token = generateToken({
+      id: user.id,
+      email: user.email,
+      role: 'user',
+      status: user.status,
+      subscription_expires_at: user.subscription_expires_at,
+    });
+
+    return res.status(201).json({
+      token,
+      user: buildUserResponse(user),
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/google/login', async (req, res) => {
+  const { credential } = req.body;
+
+  if (!credential) {
+    return res.status(400).json({ error: 'Token Google requis' });
+  }
+
+  try {
+    const { googleId, email } = await verifyGoogleCredential(credential);
+
+    const result = await pool.query(
       `SELECT *
        FROM app_user
        WHERE email = $1
@@ -179,60 +271,22 @@ router.post('/google', async (req, res) => {
       [email]
     );
 
-    let user = result.rows[0];
+    const user = result.rows[0];
 
     if (!user) {
-      result = await pool.query(
-        `INSERT INTO app_user (
-          name,
-          email,
-          password_hash,
-          country,
-          status,
-          activated_at,
-          subscription_expires_at,
-          google_id,
-          auth_provider,
-          updated_at
-        )
-        VALUES (
-          $1,
-          $2,
-          NULL,
-          $3,
-          'ACTIVE',
-          now(),
-          now() + INTERVAL '1 day',
-          $4,
-          'GOOGLE',
-          now()
-        )
-        RETURNING *`,
-        [name, email, country || 'Non renseigné', googleId]
-      );
+      return res.status(403).json({
+        error: "Aucun compte UCAN n'est lié à ce Google. Veuillez d'abord créer un compte dans l'inscription.",
+      });
+    }
 
-      
+    if (user.auth_provider !== 'GOOGLE' && !user.google_id) {
+      return res.status(403).json({
+        error: "Ce compte existe déjà avec email/mot de passe. Connectez-vous avec votre mot de passe.",
+      });
+    }
 
-      user = result.rows[0];
-    } else {
-      if (user.status === 'SUSPENDED') {
-        return res.status(403).json({ error: 'Compte suspendu' });
-      }
-
-      result = await pool.query(
-        `UPDATE app_user
-         SET google_id = COALESCE(google_id, $1),
-             auth_provider = 'GOOGLE',
-             status = 'ACTIVE',
-             activated_at = COALESCE(activated_at, now()),
-             subscription_expires_at = COALESCE(subscription_expires_at, now() + INTERVAL '1 day'),
-             updated_at = now()
-         WHERE id = $2
-         RETURNING *`,
-        [googleId, user.id]
-      );
-
-      user = result.rows[0];
+    if (user.status === 'SUSPENDED') {
+      return res.status(403).json({ error: 'Compte suspendu' });
     }
 
     if (
@@ -247,31 +301,31 @@ router.post('/google', async (req, res) => {
       });
     }
 
+    const updated = await pool.query(
+      `UPDATE app_user
+       SET google_id = COALESCE(google_id, $1),
+           updated_at = now()
+       WHERE id = $2
+       RETURNING *`,
+      [googleId, user.id]
+    );
+
+    const finalUser = updated.rows[0];
+
     const token = generateToken({
-      id: user.id,
-      email: user.email,
+      id: finalUser.id,
+      email: finalUser.email,
       role: 'user',
-      status: user.status,
-      subscription_expires_at: user.subscription_expires_at,
+      status: finalUser.status,
+      subscription_expires_at: finalUser.subscription_expires_at,
     });
 
     return res.json({
       token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        country: user.country,
-        status: user.status,
-        subscription_expires_at: user.subscription_expires_at,
-      },
+      user: buildUserResponse(finalUser),
     });
   } catch (err) {
-    console.error('ERREUR GOOGLE AUTH:', err);
-
-    return res.status(500).json({
-      error: err.message,
-    });
+    return res.status(500).json({ error: err.message });
   }
 });
 

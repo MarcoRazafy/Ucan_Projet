@@ -261,7 +261,7 @@ export default function RegisterPage() {
 
     setLoading(true);
 
-    const res = await userApi.googleAuth({
+    const res = await userApi.googleRegister({
       credential: credentialResponse.credential,
     });
 

@@ -48,7 +48,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const res = await userApi.googleAuth({
+      const res = await userApi.googleLogin({
         credential: credentialResponse.credential,
       });
 

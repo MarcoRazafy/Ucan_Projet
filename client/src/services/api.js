@@ -83,7 +83,8 @@ export const api = {
 export const userApi = {
   login: (body) => api.post('/auth/login', body),
   register: (body) => api.post('/auth/register', body),
-  googleAuth: (body) => api.post('/auth/google', body),
+  googleLogin: (body) => api.post('/auth/google/login', body),
+  googleRegister: (body) => api.post('/auth/google/register', body),
   logout: () => api.post('/auth/logout', {}, 'user'),
   me: () => api.get('/auth/me', 'user'),
 
